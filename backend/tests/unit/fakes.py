@@ -59,6 +59,10 @@ class FakeEventRepository:
     def search(self, filters):
         result = []
         for event in self.events.values():
+            if filters.q:
+                term = filters.q.lower()
+                if term not in event.name.lower() and term not in event.venue.lower():
+                    continue
             if filters.name and filters.name.lower() not in event.name.lower():
                 continue
             if filters.venue and filters.venue.lower() not in event.venue.lower():

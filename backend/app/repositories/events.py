@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -12,6 +12,7 @@ from app.models import Booking, Event, EventCategory
 
 @dataclass(frozen=True)
 class EventSearchFilters:
+    q: str | None = None
     name: str | None = None
     venue: str | None = None
     category: EventCategory | None = None
@@ -55,6 +56,11 @@ class EventRepository:
 
     def search(self, filters: EventSearchFilters) -> list[Event]:
         statement = select(Event)
+        if filters.q:
+            pattern = f"%{filters.q}%"
+            statement = statement.where(
+                or_(Event.name.ilike(pattern), Event.venue.ilike(pattern))
+            )
         if filters.name:
             statement = statement.where(Event.name.ilike(f"%{filters.name}%"))
         if filters.venue:

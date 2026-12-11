@@ -31,6 +31,7 @@ def list_upcoming_events(
 def search_events(
     _user: Annotated[User, Depends(get_current_user)],
     service: Annotated[EventService, Depends(get_event_service)],
+    q: str | None = None,
     name: str | None = None,
     venue: str | None = None,
     category: EventCategory | None = None,
@@ -44,6 +45,7 @@ def search_events(
     max_price: Annotated[Decimal | None, Query(alias="maxPrice", ge=0)] = None,
 ):
     filters = EventSearchFilters(
+        q=q.strip() if q and q.strip() else None,
         name=name.strip() if name and name.strip() else None,
         venue=venue.strip() if venue and venue.strip() else None,
         category=category,
