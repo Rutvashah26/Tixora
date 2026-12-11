@@ -1,32 +1,45 @@
-# React + TypeScript + Vite
+# TicketHub frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript + Vite + Tailwind CSS 4 single-page app for the Event Ticket Booking
+System. See the [root README](../README.md) for the full project documentation.
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + production build
+npm test         # Vitest + React Testing Library (run once)
+npm run test:watch
+npm run lint     # oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The app calls `http://127.0.0.1:8000/api` by default. Override it with `VITE_API_URL`:
+
+```bash
+# .env.local
+VITE_API_URL=http://127.0.0.1:8000/api
+```
+
+The backend must be running and must allow the dev origin via its `CORS_ORIGINS` setting.
+
+## Structure
+
+```
+src/
+  api/          fetch client, shared TypeScript types
+  components/   layout, guards, event card, booking modal, dialogs, fields
+  context/      AuthContext (JWT in localStorage) and ToastContext
+  lib/          formatting and booking-availability helpers
+  pages/        Login, Register, Home, My bookings, Admin
+  test/         Vitest setup
+scripts/
+  screenshots.mjs  Playwright capture used for docs/screenshots
+```
+
+## Behaviour notes
+
+- The Book button is disabled for sold-out and already-started events.
+- The booking modal clamps tickets to `1..seatsAvailable` and shows a live total.
+- Cancel is offered only for confirmed bookings of events that have not started.
+- Admin routes are guarded in the UI; the API enforces the same role check.
