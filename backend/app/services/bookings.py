@@ -1,0 +1,82 @@
+import uuid
+from decimal import Decimal
+
+from app.clock import Clock
+from app.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
+from app.models import Booking, BookingStatus, Event, User
+from app.repositories.base import BookingRepositoryProtocol, EventRepositoryProtocol
+
+
+class BookingService:
+    def __init__(
+        self,
+        bookings: BookingRepositoryProtocol,
+        events: EventRepositoryProtocol,
+        clock: Clock,
+    ):
+        self.bookings = bookings
+        self.events = events
+        self.clock = clock
+
+    def book(self, user: User, event_id: uuid.UUID, tickets: int) -> Booking:
+        event = self.events.get(event_id)
+        if event is None:
+            raise NotFoundError("Event not found", code="EVENT_NOT_FOUND")
+
+        now = self.clock.now()
+        if event.date_time <= now:
+            raise ValidationError(
+                "Event has already started", code="EVENT_ALREADY_STARTED"
+            )
+
+        total_price = (Decimal(event.ticket_price) * tickets).quantize(Decimal("0.01"))
+
+        remaining = self.events.decrement_seats(event.id, tickets)
+        if remaining is None:
+            raise ConflictError(
+                "Not enough seats available", code="INSUFFICIENT_SEATS"
+            )
+
+        booking = Booking(
+            user_id=user.id,
+            event_id=event.id,
+            tickets=tickets,
+            total_price=total_price,
+            booked_at=now,
+            status=BookingStatus.confirmed,
+            event=event,
+        )
+        return self.bookings.add(booking)
+
+    def list_mine(self, user: User) -> list[Booking]:
+        return self.bookings.list_for_user(user.id)
+
+    def cancel(self, user: User, booking_id: uuid.UUID) -> Booking:
+        booking = self.bookings.get_for_update(booking_id)
+        if booking is None:
+            raise NotFoundError("Booking not found", code="BOOKING_NOT_FOUND")
+        if booking.user_id != user.id:
+            raise ForbiddenError(
+                "You can only cancel your own bookings", code="FORBIDDEN"
+            )
+        if booking.status == BookingStatus.cancelled:
+            raise ConflictError(
+                "Booking is already cancelled", code="BOOKING_ALREADY_CANCELLED"
+            )
+
+        event = self.events.get(booking.event_id)
+        if event is None:
+            raise NotFoundError("Event not found", code="EVENT_NOT_FOUND")
+
+        now = self.clock.now()
+        if event.date_time <= now:
+            raise ConflictError(
+                "Cannot cancel a booking after the event has started",
+                code="EVENT_ALREADY_STARTED",
+            )
+
+        booking.status = BookingStatus.cancelled
+        booking.cancelled_at = now
+        booking.event = event
+        remaining = self.events.restore_seats(event.id, booking.tickets)
+        return self.bookings.save(booking)
