@@ -102,7 +102,7 @@ export default function HomePage() {
           title={hasFilters ? 'No matching events' : 'No upcoming events'}
           message={
             hasFilters
-              ? 'Try widening your date or price range, or reset the filters.'
+              ? 'Try a different name or venue, category or date range, or reset the filters.'
               : 'Check back soon — new events will appear here.'
           }
         />
