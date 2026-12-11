@@ -5,6 +5,7 @@ import {
   isBookable,
   isSoldOut,
   toLocalInputValue,
+  todayLocalDate,
 } from './format'
 
 describe('date and availability helpers', () => {
@@ -37,5 +38,10 @@ describe('date and availability helpers', () => {
   it('round-trips a local datetime input value', () => {
     const iso = '2030-05-04T18:30:00.000Z'
     expect(fromLocalInputValue(toLocalInputValue(iso))).toBe(iso)
+  })
+
+  it('formats today in the local timezone for date inputs', () => {
+    expect(todayLocalDate(new Date(2030, 4, 15, 23, 30))).toBe('2030-05-15')
+    expect(todayLocalDate(new Date(2030, 0, 2, 0, 5))).toBe('2030-01-02')
   })
 })

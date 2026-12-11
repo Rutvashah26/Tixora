@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import SearchFilters from './SearchFilters'
+import { todayLocalDate } from '../lib/format'
 
 function setup() {
   const onSearch = vi.fn()
@@ -62,5 +63,21 @@ describe('SearchFilters', () => {
     render(<SearchFilters onSearch={vi.fn()} onReset={vi.fn()} busy />)
 
     expect(screen.getByRole('button', { name: 'Searching…' })).toBeDisabled()
+  })
+
+  it('does not allow dates before today', () => {
+    setup()
+
+    expect(screen.getByLabelText('From date')).toHaveAttribute('min', todayLocalDate())
+    expect(screen.getByLabelText('To date')).toHaveAttribute('min', todayLocalDate())
+  })
+
+  it('keeps the To date on or after the chosen From date', () => {
+    setup()
+    fireEvent.change(screen.getByLabelText('From date'), {
+      target: { value: '2099-05-01' },
+    })
+
+    expect(screen.getByLabelText('To date')).toHaveAttribute('min', '2099-05-01')
   })
 })
