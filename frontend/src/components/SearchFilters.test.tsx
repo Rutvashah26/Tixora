@@ -1,0 +1,66 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import SearchFilters from './SearchFilters'
+
+function setup() {
+  const onSearch = vi.fn()
+  const onReset = vi.fn()
+  render(<SearchFilters onSearch={onSearch} onReset={onReset} busy={false} />)
+  return { onSearch, onReset, user: userEvent.setup() }
+}
+
+describe('SearchFilters', () => {
+  it('offers one name-or-venue search with date filters and no price filters', () => {
+    setup()
+
+    expect(screen.getByLabelText('Name or venue')).toBeInTheDocument()
+    expect(screen.getByLabelText('Category')).toBeInTheDocument()
+    expect(screen.getByLabelText('From date')).toBeInTheDocument()
+    expect(screen.getByLabelText('To date')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/price/i)).not.toBeInTheDocument()
+  })
+
+  it('sends a combined query, category and ISO date range', async () => {
+    const { onSearch, user } = setup()
+
+    await user.type(screen.getByLabelText('Name or venue'), '  grand arena  ')
+    await user.selectOptions(screen.getByLabelText('Category'), 'concert')
+    fireEvent.change(screen.getByLabelText('From date'), {
+      target: { value: '2030-01-02' },
+    })
+    fireEvent.change(screen.getByLabelText('To date'), {
+      target: { value: '2030-01-10' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }))
+
+    expect(onSearch).toHaveBeenCalledWith({
+      q: 'grand arena',
+      category: 'concert',
+      from: '2030-01-02T00:00:00Z',
+      to: '2030-01-10T23:59:59Z',
+    })
+  })
+
+  it('clears every field and calls onReset', async () => {
+    const { onReset, user } = setup()
+
+    await user.type(screen.getByLabelText('Name or venue'), 'rock')
+    await user.selectOptions(screen.getByLabelText('Category'), 'theatre')
+    fireEvent.change(screen.getByLabelText('From date'), {
+      target: { value: '2030-02-01' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+    expect(onReset).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Name or venue')).toHaveValue('')
+    expect(screen.getByLabelText('Category')).toHaveValue('')
+    expect(screen.getByLabelText('From date')).toHaveValue('')
+  })
+
+  it('disables the apply button while a search is running', () => {
+    render(<SearchFilters onSearch={vi.fn()} onReset={vi.fn()} busy />)
+
+    expect(screen.getByRole('button', { name: 'Searching…' })).toBeDisabled()
+  })
+})
