@@ -12,17 +12,18 @@ function setup() {
 }
 
 describe('SearchFilters', () => {
-  it('offers one name-or-venue search with date filters and no price filters', () => {
+  it('offers one name-or-venue search with date and price range filters', () => {
     setup()
 
     expect(screen.getByLabelText('Name or venue')).toBeInTheDocument()
     expect(screen.getByLabelText('Category')).toBeInTheDocument()
     expect(screen.getByLabelText('From date')).toBeInTheDocument()
     expect(screen.getByLabelText('To date')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/price/i)).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Min price')).toBeInTheDocument()
+    expect(screen.getByLabelText('Max price')).toBeInTheDocument()
   })
 
-  it('sends a combined query, category and ISO date range', async () => {
+  it('sends a combined query, category, date range and price range', async () => {
     const { onSearch, user } = setup()
 
     await user.type(screen.getByLabelText('Name or venue'), '  grand arena  ')
@@ -33,6 +34,12 @@ describe('SearchFilters', () => {
     fireEvent.change(screen.getByLabelText('To date'), {
       target: { value: '2030-01-10' },
     })
+    fireEvent.change(screen.getByLabelText('Min price'), {
+      target: { value: '40' },
+    })
+    fireEvent.change(screen.getByLabelText('Max price'), {
+      target: { value: '120' },
+    })
     await user.click(screen.getByRole('button', { name: 'Apply filters' }))
 
     expect(onSearch).toHaveBeenCalledWith({
@@ -40,6 +47,8 @@ describe('SearchFilters', () => {
       category: 'concert',
       from: '2030-01-02T00:00:00Z',
       to: '2030-01-10T23:59:59Z',
+      minPrice: '40',
+      maxPrice: '120',
     })
   })
 
@@ -51,12 +60,16 @@ describe('SearchFilters', () => {
     fireEvent.change(screen.getByLabelText('From date'), {
       target: { value: '2030-02-01' },
     })
+    fireEvent.change(screen.getByLabelText('Min price'), {
+      target: { value: '40' },
+    })
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     expect(onReset).toHaveBeenCalledTimes(1)
     expect(screen.getByLabelText('Name or venue')).toHaveValue('')
     expect(screen.getByLabelText('Category')).toHaveValue('')
     expect(screen.getByLabelText('From date')).toHaveValue('')
+    expect(screen.getByLabelText('Min price')).toHaveValue(null)
   })
 
   it('disables the apply button while a search is running', () => {
