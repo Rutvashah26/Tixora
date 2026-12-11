@@ -1,6 +1,6 @@
-# Event Ticket Booking System
+# Tixora — Event Ticket Booking System
 
-A full-stack Event Ticket Booking System built test-first from the Incubyte TDD Kata PRD.
+A full-stack Event Ticket Booking System, branded **Tixora**, built test-first from the Incubyte TDD Kata PRD.
 
 Users browse upcoming events, search and filter them, book tickets, and cancel their own
 bookings. Admins manage events and seat inventory. The backend enforces every business rule;

@@ -1,4 +1,4 @@
-# TicketHub frontend
+# Tixora frontend
 
 React 19 + TypeScript + Vite + Tailwind CSS 4 single-page app for the Event Ticket Booking
 System. See the [root README](../README.md) for the full project documentation.

@@ -6,7 +6,15 @@
   }
 
   body {
-    @apply bg-slate-950 text-slate-100;
+    @apply min-h-screen bg-slate-950 text-slate-100;
+    background-image:
+      radial-gradient(50rem 32rem at 12% -12%, rgb(99 102 241 / 0.16), transparent 70%),
+      radial-gradient(42rem 28rem at 92% -8%, rgb(217 70 239 / 0.09), transparent 70%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    @apply bg-indigo-500/40 text-white;
   }
 
   :focus-visible {

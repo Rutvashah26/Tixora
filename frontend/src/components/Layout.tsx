@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Brand } from './Brand'
 import { useAuth } from '../context/AuthContext'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -15,11 +16,12 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-          <Link to="/" className="mr-2 flex items-center gap-2 text-lg font-semibold text-white">
-            <span aria-hidden="true" className="text-xl">
-              🎟️
-            </span>
-            Ticket<span className="-ml-2 text-indigo-400">Hub</span>
+          <Link
+            to="/"
+            aria-label="Tixora home"
+            className="mr-2 rounded-xl transition hover:opacity-90"
+          >
+            <Brand />
           </Link>
 
           <nav aria-label="Main" className="flex flex-1 flex-wrap items-center gap-1">
