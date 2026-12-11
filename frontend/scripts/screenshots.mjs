@@ -22,7 +22,7 @@ await page.getByLabel('Email').fill('admin@example.com')
 await page.getByLabel('Password').fill('AdminPass123!')
 await page.getByRole('button', { name: 'Sign in' }).click()
 await page.waitForURL(base + '/')
-await page.getByRole('heading', { name: 'Upcoming events' }).waitFor()
+await page.getByRole('heading', { name: 'Explore the events' }).waitFor()
 await shot('02-home.png')
 
 await page.getByRole('button', { name: 'Book tickets' }).first().click()
@@ -46,7 +46,7 @@ await shot('06-admin.png')
 
 await page.setViewportSize({ width: 390, height: 844 })
 await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
-await page.getByRole('heading', { name: 'Upcoming events' }).waitFor()
+await page.getByRole('heading', { name: 'Explore the events' }).waitFor()
 await shot('07-mobile-home.png')
 
 await browser.close()

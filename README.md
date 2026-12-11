@@ -187,7 +187,7 @@ Captured from the running SPA against the seeded PostgreSQL database
 
 | Sign in | Events grid |
 |---------|-------------|
-| <img src="docs/screenshots/01-login.png" alt="Sign in page" width="420"> | <img src="docs/screenshots/02-home.png" alt="Upcoming events grid with search filters" width="420"> |
+| <img src="docs/screenshots/01-login.png" alt="Sign in page" width="420"> | <img src="docs/screenshots/02-home.png" alt="Explore the events grid with search filters" width="420"> |
 
 | Booking modal | After booking |
 |---------------|---------------|
