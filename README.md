@@ -34,7 +34,7 @@ the React SPA mirrors those rules in the UI.
 |------|------------|
 | Auth | Register, log in, JWT bearer auth, role-based access (`user` / `admin`), bcrypt password hashing |
 | Events | Admin create / update / delete, unique event codes, upcoming list sorted by date, add seats |
-| Search | One name-or-venue query (partial, case-insensitive), plus category and date range; price range still supported by the API |
+| Search | One name-or-venue query (partial, case-insensitive), plus category and date range (past dates blocked); price range still supported by the API |
 | Booking | Ticket-count chooser, live total, atomic seat decrement, price snapshot at booking time |
 | My bookings | Newest-first list with event summary, status and cancellation |
 | Cancellation | Owner only, before the event starts, exactly once, seats restored |

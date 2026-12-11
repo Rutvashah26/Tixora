@@ -56,6 +56,12 @@ export function fromLocalInputValue(value: string): string {
   return new Date(value).toISOString()
 }
 
+/** Today's date in the local timezone, formatted for <input type="date">. */
+export function todayLocalDate(now: Date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
 export function categoryLabel(category: string): string {
   return category.charAt(0).toUpperCase() + category.slice(1)
 }

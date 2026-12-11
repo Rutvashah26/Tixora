@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Field, SelectField } from './Field'
+import { todayLocalDate } from '../lib/format'
 import type { EventFilters } from '../api/types'
 
 const categories = [
@@ -23,6 +24,18 @@ export default function SearchFilters({
   const [category, setCategory] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+
+  const today = todayLocalDate()
+  const minTo = from && from > today ? from : today
+
+  const changeFrom = (value: string) => {
+    setFrom(value)
+    if (value && to && to < value) setTo(value)
+  }
+
+  const changeTo = (value: string) => {
+    setTo(value && value < minTo ? minTo : value)
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -93,15 +106,17 @@ export default function SearchFilters({
           id="from-date"
           label="From date"
           type="date"
+          min={today}
           value={from}
-          onChange={(event) => setFrom(event.target.value)}
+          onChange={(event) => changeFrom(event.target.value)}
         />
         <Field
           id="to-date"
           label="To date"
           type="date"
+          min={minTo}
           value={to}
-          onChange={(event) => setTo(event.target.value)}
+          onChange={(event) => changeTo(event.target.value)}
         />
       </div>
 
