@@ -176,6 +176,42 @@ def test_search_by_venue(client, search_events):
     assert [event["code"] for event in response.json()] == ["ROCK", "TECH"]
 
 
+@pytest.mark.parametrize(
+    ("term", "expected"),
+    [
+        ("grand", ["ROCK", "TECH"]),
+        ("JAZZ", ["JAZZ"]),
+        ("conference", ["TECH"]),
+        ("nothing", []),
+    ],
+)
+def test_search_query_matches_name_or_venue(client, search_events, term, expected):
+    response = client.get(
+        "/api/events/search", headers=search_events, params={"q": term}
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == expected
+
+
+def test_search_query_trims_whitespace(client, search_events):
+    response = client.get(
+        "/api/events/search", headers=search_events, params={"q": "  jazz  "}
+    )
+
+    assert [event["code"] for event in response.json()] == ["JAZZ"]
+
+
+def test_search_query_combines_with_category(client, search_events):
+    response = client.get(
+        "/api/events/search",
+        headers=search_events,
+        params={"q": "grand", "category": "concert"},
+    )
+
+    assert [event["code"] for event in response.json()] == ["ROCK"]
+
+
 def test_search_by_category(client, search_events):
     response = client.get(
         "/api/events/search", headers=search_events, params={"category": "conference"}
