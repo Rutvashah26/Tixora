@@ -14,14 +14,14 @@ TEST_DATABASE_URL = os.environ.get(
 # The app engine must point at the test database while the suite runs.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["TEST_DATABASE_URL"] = TEST_DATABASE_URL
-os.environ.setdefault("JWT_SECRET", "test-secret-not-for-production")
+os.environ.setdefault("JWT_SECRET", "test-secret-not-for-production-but-long-enough")
 os.environ["BCRYPT_ROUNDS"] = "4"
 
 from datetime import datetime, timedelta, timezone  # noqa: E402
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy import create_engine, select  # noqa: E402
 from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
 
 from app.clock import FrozenClock  # noqa: E402
@@ -42,13 +42,6 @@ def engine():
     Base.metadata.create_all(eng)
     yield eng
     eng.dispose()
-
-
-@pytest.fixture(autouse=True)
-def clean_database(engine):
-    with engine.begin() as conn:
-        conn.execute(text("TRUNCATE TABLE bookings, events, users RESTART IDENTITY CASCADE"))
-    yield
 
 
 @pytest.fixture
@@ -134,14 +127,20 @@ def create_admin(engine):
     ):
         hasher = PasswordHasher(rounds=4)
         with Session(engine) as session:
-            session.add(
-                User(
-                    name=name,
-                    email=email.lower(),
-                    password_hash=hasher.hash(password),
-                    role=role,
+            existing = session.scalar(select(User).where(User.email == email.lower()))
+            if existing is not None:
+                existing.name = name
+                existing.password_hash = hasher.hash(password)
+                existing.role = role
+            else:
+                session.add(
+                    User(
+                        name=name,
+                        email=email.lower(),
+                        password_hash=hasher.hash(password),
+                        role=role,
+                    )
                 )
-            )
             session.commit()
         return email
 

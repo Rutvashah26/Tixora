@@ -24,7 +24,7 @@ test = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["."]
 addopts = "-q --strict-markers"
 markers = [
   "integration: tests that require the PostgreSQL test database",

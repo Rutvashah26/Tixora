@@ -18,7 +18,7 @@ def build_service():
     users = FakeUserRepository()
     hasher = PasswordHasher(rounds=4)
     tokens = TokenIssuer(
-        secret="unit-test-secret",
+        secret="unit-test-secret-that-is-long-enough-for-hs256",
         algorithm="HS256",
         ttl_minutes=60,
         clock=FrozenClock(NOW),

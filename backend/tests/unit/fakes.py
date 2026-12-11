@@ -45,6 +45,10 @@ class FakeEventRepository:
         self.events[event.id] = event
         return event
 
+    def save(self, event: Event) -> Event:
+        self.events[event.id] = event
+        return event
+
     def delete(self, event: Event) -> None:
         self.events.pop(event.id, None)
 
@@ -75,16 +79,17 @@ class FakeEventRepository:
     def count_bookings(self, event_id) -> int:
         return 0
 
-    def decrement_seats(self, event_id, tickets: int) -> bool:
+    def decrement_seats(self, event_id, tickets: int) -> int | None:
         event = self.events.get(event_id)
         if event is None or event.seats_available < tickets:
-            return False
+            return None
         event.seats_available -= tickets
-        return True
+        return event.seats_available
 
-    def restore_seats(self, event_id, tickets: int) -> None:
+    def restore_seats(self, event_id, tickets: int) -> int:
         event = self.events[event_id]
         event.seats_available += tickets
+        return event.seats_available
 
 
 class FakeBookingRepository:
@@ -103,6 +108,10 @@ class FakeBookingRepository:
 
     def get_for_update(self, booking_id):
         return self.bookings.get(booking_id)
+
+    def save(self, booking: Booking) -> Booking:
+        self.bookings[booking.id] = booking
+        return booking
 
     def list_for_user(self, user_id):
         items = [b for b in self.bookings.values() if b.user_id == user_id]
