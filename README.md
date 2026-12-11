@@ -34,7 +34,7 @@ the React SPA mirrors those rules in the UI.
 |------|------------|
 | Auth | Register, log in, JWT bearer auth, role-based access (`user` / `admin`), bcrypt password hashing |
 | Events | Admin create / update / delete, unique event codes, upcoming list sorted by date, add seats |
-| Search | Name (partial, case-insensitive), venue, category, date range, price range, any combination |
+| Search | One name-or-venue query (partial, case-insensitive), plus category and date range; price range still supported by the API |
 | Booking | Ticket-count chooser, live total, atomic seat decrement, price snapshot at booking time |
 | My bookings | Newest-first list with event summary, status and cancellation |
 | Cancellation | Owner only, before the event starts, exactly once, seats restored |
@@ -197,6 +197,10 @@ Captured from the running SPA against the seeded PostgreSQL database
 |-------------|-------------|
 | <img src="docs/screenshots/05-my-bookings.png" alt="My bookings list" width="420"> | <img src="docs/screenshots/06-admin.png" alt="Admin event management table" width="420"> |
 
+| Combined name-or-venue search |
+|-------------------------------|
+| <img src="docs/screenshots/08-search-results.png" alt="Searching by venue returns matching events" width="720"> |
+
 | Mobile layout |
 |---------------|
 | <img src="docs/screenshots/07-mobile-home.png" alt="Mobile events layout" width="320"> |
@@ -271,14 +275,14 @@ Last verified run: **2026-12-12** · Python 3.14 · Node 24 · PostgreSQL 19.
 | Suite | Tests | Result |
 |-------|-------|--------|
 | Backend unit (services + fake repositories) | 31 | ✅ 31 passed |
-| Backend integration (FastAPI + real PostgreSQL) | 79 | ✅ 79 passed |
-| Frontend (Vitest + React Testing Library) | 17 | ✅ 17 passed |
-| **Total** | **127** | **✅ all green** |
+| Backend integration (FastAPI + real PostgreSQL) | 85 | ✅ 85 passed |
+| Frontend (Vitest + React Testing Library) | 21 | ✅ 21 passed |
+| **Total** | **137** | **✅ all green** |
 
 ```
 tests/integration/test_auth.py ............ 16
 tests/integration/test_bookings.py ......... 23
-tests/integration/test_events.py ........... 40
+tests/integration/test_events.py ........... 46
 tests/unit/test_auth_service.py ............. 7
 tests/unit/test_booking_service.py ......... 13
 tests/unit/test_event_service.py ........... 11
@@ -303,7 +307,7 @@ seat and asserts exactly one succeeds (`confirmed`) and the other gets `INSUFFIC
 ### Manual test script
 
 1. Register a user, confirm you land on the events grid.
-2. Filter by name/venue/category/date/price and reset.
+2. Search by name or venue, narrow by category and date range, then reset.
 3. Book 2 tickets; verify seats left drop by 2 and the total matches price × tickets.
 4. Change the event price as admin; verify your booking total is unchanged.
 5. Cancel the booking; verify seats return and the button disappears.
