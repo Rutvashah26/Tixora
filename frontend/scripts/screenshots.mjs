@@ -2,7 +2,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
-const base = process.env.APP_URL ?? 'http://127.0.0.1:5173'
+const base = process.env.APP_URL ?? 'http://localhost:5173'
 const output = new URL('../../docs/screenshots/', import.meta.url)
 await fs.mkdir(output, { recursive: true })
 
@@ -14,7 +14,7 @@ async function shot(name) {
   console.log(`captured ${name}`)
 }
 
-await page.goto(base, { waitUntil: 'networkidle' })
+await page.goto(base, { waitUntil: 'domcontentloaded' })
 await page.waitForURL('**/login')
 await shot('01-login.png')
 
@@ -45,7 +45,7 @@ await page.waitForTimeout(300)
 await shot('06-admin.png')
 
 await page.setViewportSize({ width: 390, height: 844 })
-await page.goto(base + '/', { waitUntil: 'networkidle' })
+await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
 await page.getByRole('heading', { name: 'Upcoming events' }).waitFor()
 await shot('07-mobile-home.png')
 

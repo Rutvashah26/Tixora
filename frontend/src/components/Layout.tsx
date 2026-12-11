@@ -61,10 +61,6 @@ export default function Layout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
         <Outlet />
       </main>
-
-      <footer className="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
-        Event Ticket Booking System · built TDD
-      </footer>
     </div>
   )
 }
