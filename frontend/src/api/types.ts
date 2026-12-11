@@ -62,4 +62,6 @@ export interface EventFilters {
   category?: string
   from?: string
   to?: string
+  minPrice?: string
+  maxPrice?: string
 }

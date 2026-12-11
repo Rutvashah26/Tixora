@@ -42,11 +42,6 @@ export default function Layout() {
             <div className="flex items-center gap-3">
               <span className="hidden text-sm text-slate-400 sm:inline">
                 {user.name}
-                {isAdmin && (
-                  <span className="ml-2 rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-semibold text-amber-300">
-                    Admin
-                  </span>
-                )}
               </span>
               <button
                 type="button"

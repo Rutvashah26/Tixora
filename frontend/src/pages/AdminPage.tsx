@@ -232,10 +232,10 @@ export default function AdminPage() {
         title="Delete event?"
         message={
           deleting
-            ? `Deleting ${deleting.name} cannot be undone. Events with bookings cannot be deleted.`
+            ? `Are you sure you want to delete "${deleting.name}"? This cannot be undone. Events with bookings cannot be deleted.`
             : ''
         }
-        confirmLabel="Delete event"
+        confirmLabel="Yes, delete event"
         busy={deleteBusy}
         onConfirm={confirmDelete}
         onClose={() => setDeleting(null)}
