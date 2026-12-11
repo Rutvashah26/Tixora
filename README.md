@@ -2,28 +2,118 @@
 
 A full-stack Event Ticket Booking System built test-first from the Incubyte TDD Kata PRD.
 
-- **Backend:** Python 3.14, FastAPI, SQLAlchemy 2, PostgreSQL, JWT auth, bcrypt
-- **Frontend:** React + Vite + Tailwind CSS
-- **Tests:** pytest (unit + integration against a real PostgreSQL test database), Vitest + React Testing Library
+Users browse upcoming events, search and filter them, book tickets, and cancel their own
+bookings. Admins manage events and seat inventory. The backend enforces every business rule;
+the React SPA mirrors those rules in the UI.
 
-> This README is expanded in the final documentation phase (setup, API, screenshots,
-> test report, assumptions, AI usage).
+- **Backend:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL · JWT · bcrypt
+- **Frontend:** React 19 · TypeScript · Vite · Tailwind CSS 4
+- **Backend tests:** pytest (unit + integration against a real PostgreSQL test database)
+- **Frontend tests:** Vitest + React Testing Library
 
-## Repository layout
+---
+
+## Contents
+
+1. [Features](#features)
+2. [Architecture](#architecture)
+3. [Local setup](#local-setup)
+4. [API](#api)
+5. [Screenshots](#screenshots)
+6. [Business rules and assumptions](#business-rules-and-assumptions)
+7. [Testing](#testing)
+8. [TDD process](#tdd-process)
+9. [My AI Usage](#my-ai-usage)
+10. [Deliverables checklist](#deliverables-checklist)
+
+---
+
+## Features
+
+| Area | What works |
+|------|------------|
+| Auth | Register, log in, JWT bearer auth, role-based access (`user` / `admin`), bcrypt password hashing |
+| Events | Admin create / update / delete, unique event codes, upcoming list sorted by date, add seats |
+| Search | Name (partial, case-insensitive), venue, category, date range, price range, any combination |
+| Booking | Ticket-count chooser, live total, atomic seat decrement, price snapshot at booking time |
+| My bookings | Newest-first list with event summary, status and cancellation |
+| Cancellation | Owner only, before the event starts, exactly once, seats restored |
+| UX | Responsive mobile-first layout, loading skeletons, toasts, inline validation, empty/error states, accessible dialogs |
+
+---
+
+## Architecture
 
 ```
-backend/            FastAPI application, migrations, tests
-frontend/           React SPA
-prompts/            Raw AI chat exports (assessment requirement)
-docker-compose.yml  Optional PostgreSQL container (host port 5433)
+backend/
+  app/
+    routers/        HTTP layer: parse request, call service, shape response
+    services/       Business rules (AuthService, EventService, BookingService)
+    repositories/   All SQLAlchemy access behind Protocols (dependency inversion)
+    models.py       SQLAlchemy models
+    schemas.py      Pydantic request/response models (camelCase JSON)
+    errors.py       Typed domain errors mapped to HTTP in one place
+    security.py     bcrypt hashing and JWT issue/verify
+    clock.py        Injected clock (SystemClock / FrozenClock) for date rules
+    dependencies.py FastAPI dependency wiring + auth/role guards
+  migrations/       Alembic migrations
+  tests/unit/       Fast, fake-repository tests (business rules)
+  tests/integration/ Endpoint tests against a real PostgreSQL test DB
+
+frontend/
+  src/api/          Fetch client and shared types
+  src/context/      Auth and toast providers
+  src/components/   Layout, guards, event card, booking modal, search, dialogs
+  src/pages/        Login, Register, Home, My bookings, Admin
+  src/lib/          Formatting and availability helpers
 ```
 
-## Quick start (backend)
+Request flow: **router → service → repository → PostgreSQL**. Services never import FastAPI;
+repositories never contain business rules; domain errors are translated to the PRD's JSON error
+shape by a single exception handler.
+
+### Error shape
+
+Every error returns:
+
+```json
+{ "error": { "code": "EVENT_CODE_EXISTS", "message": "An event with code X already exists" } }
+```
+
+---
+
+## Local setup
+
+### 1. PostgreSQL role and databases
+
+Run once as the PostgreSQL superuser (replace the password if you like, then mirror it in `.env`):
+
+```sql
+CREATE ROLE ticket_app LOGIN PASSWORD 'ticket_app_pw';
+CREATE DATABASE ticket_booking OWNER ticket_app;
+CREATE DATABASE ticket_booking_test OWNER ticket_app;
+```
+
+On Windows:
+
+```powershell
+psql -U postgres -h 127.0.0.1 -c "CREATE ROLE ticket_app LOGIN PASSWORD 'ticket_app_pw';"
+psql -U postgres -h 127.0.0.1 -c "CREATE DATABASE ticket_booking OWNER ticket_app;"
+psql -U postgres -h 127.0.0.1 -c "CREATE DATABASE ticket_booking_test OWNER ticket_app;"
+```
+
+Alternatively, run the bundled container on **port 5433** and point both URLs at it:
 
 ```bash
+docker compose up -d
+```
+
+### 2. Backend
+
+```powershell
 cd backend
-python -m venv .venv
-.venv\Scripts\activate
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env
 alembic upgrade head
@@ -31,4 +121,244 @@ python -m app.seed
 uvicorn app.main:app --reload
 ```
 
-The API is served at `http://127.0.0.1:8000`, with interactive docs at `/docs`.
+- API: <http://127.0.0.1:8000>
+- Interactive docs: <http://127.0.0.1:8000/docs>
+- Seeded admin: `admin@example.com` / `AdminPass123!` (from `.env`)
+- Seeded demo events: four upcoming events across all categories
+
+### 3. Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+The SPA runs at <http://localhost:5173> and calls `http://127.0.0.1:8000/api` by default.
+Override with `VITE_API_URL` if needed. The backend's CORS origin list is controlled by
+`CORS_ORIGINS` in `.env`.
+
+### Environment variables
+
+| Variable | Purpose |
+|----------|---------|
+| `DATABASE_URL` | Application database |
+| `TEST_DATABASE_URL` | Real database used by integration tests (truncated between tests) |
+| `JWT_SECRET` | HMAC signing secret (never commit a real one) |
+| `JWT_ALGORITHM` | Defaults to `HS256` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Token lifetime |
+| `BCRYPT_ROUNDS` | Work factor (tests use 4 for speed) |
+| `CORS_ORIGINS` | Comma-separated allowed origins |
+| `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Seed admin account |
+
+---
+
+## API
+
+| Method | Path | Auth | Success | Key errors |
+|--------|------|------|---------|------------|
+| POST | `/api/auth/register` | none | 201 | 400, 409 |
+| POST | `/api/auth/login` | none | 200 | 400, 401 |
+| POST | `/api/events` | Admin | 201 | 400, 401, 403, 409 |
+| GET | `/api/events` | Token | 200 | 401 |
+| GET | `/api/events/search` | Token | 200 | 400, 401 |
+| PUT | `/api/events/:id` | Admin | 200 | 400, 403, 404, 409 |
+| DELETE | `/api/events/:id` | Admin | 204 | 403, 404, 409 |
+| POST | `/api/events/:id/book` | Token | 201 | 400, 404, 409 |
+| POST | `/api/events/:id/add-seats` | Admin | 200 | 400, 403, 404 |
+| GET | `/api/bookings/me` | Token | 200 | 401 |
+| POST | `/api/bookings/:id/cancel` | Token | 200 | 403, 404, 409 |
+
+Example — book two tickets:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/events/<event-id>/book \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"tickets": 2}'
+```
+
+---
+
+## Screenshots
+
+Captured from the running SPA against the seeded PostgreSQL database
+(`frontend/scripts/screenshots.mjs`, Playwright + Microsoft Edge).
+
+| Sign in | Events grid |
+|---------|-------------|
+| <img src="docs/screenshots/01-login.png" alt="Sign in page" width="420"> | <img src="docs/screenshots/02-home.png" alt="Upcoming events grid with search filters" width="420"> |
+
+| Booking modal | After booking |
+|---------------|---------------|
+| <img src="docs/screenshots/03-booking-modal.png" alt="Booking modal with ticket counter and live total" width="420"> | <img src="docs/screenshots/04-home-after-booking.png" alt="Event seats reduced and success toast" width="420"> |
+
+| My bookings | Admin panel |
+|-------------|-------------|
+| <img src="docs/screenshots/05-my-bookings.png" alt="My bookings list" width="420"> | <img src="docs/screenshots/06-admin.png" alt="Admin event management table" width="420"> |
+
+| Mobile layout |
+|---------------|
+| <img src="docs/screenshots/07-mobile-home.png" alt="Mobile events layout" width="320"> |
+
+---
+
+## Business rules and assumptions
+
+| ID | Rule | Implementation |
+|----|------|----------------|
+| BR-1 | Event code unique on create and update | Service check + DB unique index; 409 `EVENT_CODE_EXISTS` |
+| BR-2/4 | Tickets whole number ≥ 1, reject decimals/strings/null/missing | Pydantic `StrictInt` + `ge=1`; 400, seats untouched |
+| BR-3 | Tickets cannot exceed seats | Atomic conditional `UPDATE ... WHERE seats_available >= n`; 409 `INSUFFICIENT_SEATS` |
+| BR-5 | Past events cannot be booked | `dateTime <= now` rejected with 400 `EVENT_ALREADY_STARTED` |
+| BR-6/7 | Booking stores user/event/tickets/totalPrice/bookedAt/status; price snapshot | `total_price` computed from the price at booking time; later edits do not touch it |
+| BR-8 | Only the owner can cancel | Ownership checked in the service; 403 for others |
+| BR-9 | Cancel only before the event starts | Injected clock comparison; 409 after start |
+| BR-10/11 | Cancel sets status, restores seats once | Row lock + status guard; double cancel is 409 |
+| BR-12 | Admin-only management | `require_admin` dependency; 403 for normal users |
+
+Decisions for the PRD's ambiguities:
+
+- **Deleting events with bookings:** blocked with `409 EVENT_HAS_BOOKINGS` whenever any booking
+  exists (confirmed or cancelled). This is slightly stricter than "confirmed bookings only" and
+  keeps booking history referentially intact.
+- **Seat changes via update:** the admin UI edits event details without touching inventory; seats
+  are increased through the dedicated add-seats action. The API still validates
+  `seatsAvailable >= 0` if an admin sends it explicitly.
+- **Concurrency:** seat decrement is a single conditional SQL `UPDATE ... RETURNING`, so two
+  simultaneous bookings for the last seat cannot oversell. Covered by a threaded integration test
+  against PostgreSQL.
+- **Time zones:** all datetimes are stored and compared in UTC; the SPA renders them in the
+  browser's local time zone.
+- **Event starting exactly now:** treated as started (`dateTime <= now`).
+- **Sold-out events:** still listed, but the Book button is disabled with a clear "Sold out" label.
+- **Clock:** services receive a `Clock`; tests use a `FrozenClock`, so date rules never flake.
+
+---
+
+## Testing
+
+### Backend
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+pytest                                   # all tests
+pytest tests/unit -q                     # fast unit tests only
+pytest --cov=app --cov-report=term-missing --cov-report=xml
+```
+
+Integration tests use a **real PostgreSQL** database (`TEST_DATABASE_URL`) and truncate tables
+before every test. They are not mocked with in-memory storage.
+
+Coverage areas:
+
+- **Unit:** AuthService, EventService, BookingService with fake repositories and a frozen clock —
+  every BR-1 … BR-11 rule.
+- **Integration:** every endpoint, auth/role failures, validation edge cases (0, -1, 1.5, `"2"`,
+  null, missing), exact sell-out, over-capacity, past events, double cancel, cancelling another
+  user's booking, price edits after booking, duplicate codes on create/update, and concurrent
+  bookings for the last seat.
+- **Frontend:** disabled Book states, ticket chooser limits and live total, conditional Cancel
+  button, admin-only navigation, date/availability helpers.
+
+<!-- TEST-REPORT -->
+
+### Test report
+
+Last verified run: **2026-12-12** · Python 3.14 · Node 24 · PostgreSQL 19.
+
+| Suite | Tests | Result |
+|-------|-------|--------|
+| Backend unit (services + fake repositories) | 31 | ✅ 31 passed |
+| Backend integration (FastAPI + real PostgreSQL) | 79 | ✅ 79 passed |
+| Frontend (Vitest + React Testing Library) | 17 | ✅ 17 passed |
+| **Total** | **127** | **✅ all green** |
+
+```
+tests/integration/test_auth.py ............ 16
+tests/integration/test_bookings.py ......... 23
+tests/integration/test_events.py ........... 40
+tests/unit/test_auth_service.py ............. 7
+tests/unit/test_booking_service.py ......... 13
+tests/unit/test_event_service.py ........... 11
+```
+
+Backend statement coverage (`pytest --cov=app`): **91% across all of `app/`** (95% when the
+one-off CLI seed script is excluded), with the business-rule services at **95%**:
+
+| Module | Coverage |
+|--------|----------|
+| `app/services/auth.py` | 93% |
+| `app/services/events.py` | 95% |
+| `app/services/bookings.py` | 98% |
+| `app/repositories/events.py` | 100% |
+| `app/repositories/users.py` | 100% |
+| `app/security.py` | 100% |
+| **All of `app/`** | **91%** |
+
+The integration suite includes a threaded test that fires two simultaneous bookings for the last
+seat and asserts exactly one succeeds (`confirmed`) and the other gets `INSUFFICIENT_SEATS`.
+
+### Manual test script
+
+1. Register a user, confirm you land on the events grid.
+2. Filter by name/venue/category/date/price and reset.
+3. Book 2 tickets; verify seats left drop by 2 and the total matches price × tickets.
+4. Change the event price as admin; verify your booking total is unchanged.
+5. Cancel the booking; verify seats return and the button disappears.
+6. Sign in as the seeded admin; create, edit, add seats to and delete an event.
+7. Try a user-only action in the UI/API and confirm it is blocked.
+
+---
+
+## TDD process
+
+The repository history follows Red → Green → Refactor with Conventional Commits:
+
+- `test: … (red)` — failing specifications committed first.
+- `feat: …` — the minimum implementation that makes them pass.
+- `refactor: …` — cleanup with the suite still green.
+
+AI co-authorship trailers are attached to every commit where AI contributed.
+
+---
+
+## My AI Usage
+
+**Tools used:** OpenCode with the DeepSeek V4.1 Flash Free model, working directly in the
+repository (reading the PRD, writing tests and implementation, running the suites, and creating
+commits).
+
+**How it was used:**
+
+- Translated the PRD into an executable specification: layered architecture, error contract,
+  business-rule table and test matrix.
+- Generated the initial failing tests (red), then implemented services/repositories until green.
+- Built the React SPA (routing, auth context, search, booking modal, bookings, admin panel) and
+  its component tests.
+- Generated Alembic migrations, seed script and this documentation.
+
+**Reflection:** AI accelerated the mechanical work — boilerplate, test scaffolding, repetitive
+UI — while the human reviewer remained responsible for the requirements, the architectural
+choices, and accepting each change. The most valuable use was executing the PRD's edge-case list
+(ticket `1.5`, `"2"`, double cancel, concurrent last seat) as real tests rather than prose.
+The main risk is over-confidence: generated code still needs review and a running database to
+prove it behaves as specified.
+
+Raw, unedited session export: [`prompts/2026-12-12-build-session.md`](prompts/2026-12-12-build-session.md)
+(full transcript of this build session, with only credentials, personal details and local paths
+redacted as the PRD permits).
+
+---
+
+## Deliverables checklist
+
+- [x] Backend, database migrations, seed data
+- [x] React SPA
+- [x] Unit + integration + frontend tests
+- [x] README with setup, API, assumptions and AI usage
+- [x] `prompts/` folder for raw AI exports
+- [x] AI co-author trailers on commits
+- [x] Screenshots in `docs/screenshots/`
+- [ ] Public repository / Git bundle
