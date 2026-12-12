@@ -38,7 +38,7 @@ describe('EventCard book button states', () => {
   it('is disabled and labelled when the event has started', () => {
     renderCard({ dateTime: '2000-01-01T00:00:00Z' })
 
-    expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Event ended' })).toBeDisabled()
   })
 
   it('draws attention to low seat counts', () => {
@@ -50,6 +50,6 @@ describe('EventCard book button states', () => {
   it('keeps normal seat counts quiet', () => {
     renderCard({ seatsAvailable: 80 })
 
-    expect(screen.getByText('80 seats left')).toHaveClass('text-slate-400')
+    expect(screen.getByText('80 seats left')).toHaveClass('text-slate-500')
   })
 })

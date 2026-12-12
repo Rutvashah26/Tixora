@@ -34,7 +34,7 @@ describe('admin navigation visibility', () => {
     renderLayout('user')
 
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Events' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All Events' })).toBeInTheDocument()
   })
 
   it('shows the Admin link to admins', () => {

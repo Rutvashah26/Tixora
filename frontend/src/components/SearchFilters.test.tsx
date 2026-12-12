@@ -16,7 +16,9 @@ describe('SearchFilters', () => {
     setup()
 
     expect(screen.getByLabelText('Name or venue')).toBeInTheDocument()
-    expect(screen.getByLabelText('Category')).toBeInTheDocument()
+    for (const tab of ['All', 'Concert', 'Sports', 'Theatre', 'Conference']) {
+      expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
+    }
     expect(screen.getByLabelText('From date')).toBeInTheDocument()
     expect(screen.getByLabelText('To date')).toBeInTheDocument()
     expect(screen.getByLabelText('Min price')).toBeInTheDocument()
@@ -27,7 +29,7 @@ describe('SearchFilters', () => {
     const { onSearch, user } = setup()
 
     await user.type(screen.getByLabelText('Name or venue'), '  grand arena  ')
-    await user.selectOptions(screen.getByLabelText('Category'), 'concert')
+    await user.click(screen.getByRole('button', { name: 'Concert' }))
     fireEvent.change(screen.getByLabelText('From date'), {
       target: { value: '2030-01-02' },
     })
@@ -40,7 +42,7 @@ describe('SearchFilters', () => {
     fireEvent.change(screen.getByLabelText('Max price'), {
       target: { value: '120' },
     })
-    await user.click(screen.getByRole('button', { name: 'Apply filters' }))
+    await user.click(screen.getByRole('button', { name: 'Search' }))
 
     expect(onSearch).toHaveBeenCalledWith({
       q: 'grand arena',
@@ -56,7 +58,7 @@ describe('SearchFilters', () => {
     const { onReset, user } = setup()
 
     await user.type(screen.getByLabelText('Name or venue'), 'rock')
-    await user.selectOptions(screen.getByLabelText('Category'), 'theatre')
+    await user.click(screen.getByRole('button', { name: 'Theatre' }))
     fireEvent.change(screen.getByLabelText('From date'), {
       target: { value: '2030-02-01' },
     })
@@ -67,12 +69,12 @@ describe('SearchFilters', () => {
 
     expect(onReset).toHaveBeenCalledTimes(1)
     expect(screen.getByLabelText('Name or venue')).toHaveValue('')
-    expect(screen.getByLabelText('Category')).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByLabelText('From date')).toHaveValue('')
     expect(screen.getByLabelText('Min price')).toHaveValue(null)
   })
 
-  it('disables the apply button while a search is running', () => {
+  it('disables the search button while a search is running', () => {
     render(<SearchFilters onSearch={vi.fn()} onReset={vi.fn()} busy />)
 
     expect(screen.getByRole('button', { name: 'Searching…' })).toBeDisabled()
@@ -83,6 +85,19 @@ describe('SearchFilters', () => {
 
     expect(screen.getByLabelText('From date')).toHaveAttribute('min', todayLocalDate())
     expect(screen.getByLabelText('To date')).toHaveAttribute('min', todayLocalDate())
+  })
+
+  it('searches automatically as the name or venue is typed', () => {
+    vi.useFakeTimers()
+    const { onSearch } = setup()
+
+    fireEvent.change(screen.getByLabelText('Name or venue'), {
+      target: { value: 'arena' },
+    })
+    vi.advanceTimersByTime(400)
+
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ q: 'arena' }))
+    vi.useRealTimers()
   })
 
   it('keeps the To date on or after the chosen From date', () => {
