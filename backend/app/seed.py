@@ -11,7 +11,7 @@ inserted when the events table is empty.
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -53,9 +53,6 @@ def _seed_admin(session: Session, settings, hasher: PasswordHasher, admin_email:
 
 
 def _seed_events(session: Session) -> None:
-    if session.scalar(select(func.count()).select_from(Event)):
-        return
-
     now = datetime.now(timezone.utc)
     demo_events = [
         {
@@ -94,8 +91,66 @@ def _seed_events(session: Session) -> None:
             "ticket_price": Decimal("60.00"),
             "seats_available": 80,
         },
+        {
+            "code": "EVT-NEON-005",
+            "name": "Neon Nights Festival",
+            "venue": "Harbour Grounds",
+            "category": EventCategory.concert,
+            "date_time": now + timedelta(days=45),
+            "ticket_price": Decimal("89.00"),
+            "seats_available": 12,
+        },
+        {
+            "code": "EVT-CUP-006",
+            "name": "Champions Cup Semi-Final",
+            "venue": "Olympic Stadium",
+            "category": EventCategory.sports,
+            "date_time": now + timedelta(days=18),
+            "ticket_price": Decimal("95.00"),
+            "seats_available": 320,
+        },
+        {
+            "code": "EVT-HAMLET-007",
+            "name": "Hamlet: After Dark",
+            "venue": "Old Vic Theatre",
+            "category": EventCategory.theatre,
+            "date_time": now + timedelta(days=25),
+            "ticket_price": Decimal("55.00"),
+            "seats_available": 18,
+        },
+        {
+            "code": "EVT-SUMMIT-008",
+            "name": "FutureStack Summit",
+            "venue": "Innovation Hall",
+            "category": EventCategory.conference,
+            "date_time": now + timedelta(days=38),
+            "ticket_price": Decimal("210.00"),
+            "seats_available": 140,
+        },
+        {
+            "code": "EVT-COMEDY-009",
+            "name": "Laugh Track Live",
+            "venue": "Riverside Comedy Club",
+            "category": EventCategory.theatre,
+            "date_time": now + timedelta(days=10),
+            "ticket_price": Decimal("35.00"),
+            "seats_available": 60,
+        },
+        {
+            "code": "EVT-OPERA-010",
+            "name": "La Traviata",
+            "venue": "Grand Opera House",
+            "category": EventCategory.theatre,
+            "date_time": now + timedelta(days=60),
+            "ticket_price": Decimal("130.00"),
+            "seats_available": 8,
+        },
     ]
-    session.add_all(Event(**row) for row in demo_events)
+
+    existing = set(session.scalars(select(Event.code)))
+    for row in demo_events:
+        if row["code"] not in existing:
+            session.add(Event(**row))
 
 
 if __name__ == "__main__":
