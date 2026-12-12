@@ -20,7 +20,7 @@ const event: EventItem = {
 function setup(overrides: Partial<EventItem> = {}) {
   const onConfirm = vi.fn()
   const onClose = vi.fn()
-  render(
+  const view = render(
     <BookingModal
       event={{ ...event, ...overrides }}
       submitting={false}
@@ -28,7 +28,7 @@ function setup(overrides: Partial<EventItem> = {}) {
       onConfirm={onConfirm}
     />,
   )
-  return { onConfirm, onClose, user: userEvent.setup() }
+  return { onConfirm, onClose, view, user: userEvent.setup() }
 }
 
 describe('BookingModal', () => {
@@ -67,13 +67,13 @@ describe('BookingModal', () => {
     expect(screen.getByRole('button', { name: 'Remove one ticket' })).toBeDisabled()
   })
 
-  it('passes the chosen ticket count to the confirm handler', async () => {
+  it('passes the ticket count and category template to confirm', async () => {
     const { user, onConfirm } = setup()
 
     await user.click(screen.getByRole('button', { name: 'Add one ticket' }))
     await user.click(screen.getByRole('button', { name: /Confirm/ }))
 
-    expect(onConfirm).toHaveBeenCalledWith(2)
+    expect(onConfirm).toHaveBeenCalledWith(2, { template: 'concert' })
   })
 
   it('accepts a ticket count typed with the keyboard', async () => {
@@ -87,7 +87,7 @@ describe('BookingModal', () => {
     expect(screen.getByRole('button', { name: /Confirm · \$1,250\.00/ })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Confirm/ }))
-    expect(onConfirm).toHaveBeenCalledWith(25)
+    expect(onConfirm).toHaveBeenCalledWith(25, { template: 'concert' })
   })
 
   it('lets the field be cleared while typing and clamps on blur', async () => {
@@ -103,5 +103,94 @@ describe('BookingModal', () => {
 
     expect(input).toHaveValue(30)
     expect(screen.getByRole('button', { name: /Confirm · \$1,500\.00/ })).toBeInTheDocument()
+  })
+
+  it('shows the seat template that belongs to the event category', () => {
+    setup({ category: 'theatre' })
+
+    expect(screen.getByRole('heading', { name: 'Theatre seating' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Seat B4' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Seat F12' })).toBeInTheDocument()
+  })
+
+  it('records the selected seats in the booking metadata', async () => {
+    const { user, onConfirm } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Add one ticket' }))
+    await user.click(screen.getByRole('button', { name: 'Seat FLOOR-1' }))
+    await user.click(screen.getByRole('button', { name: 'Seat FLOOR-2' }))
+
+    expect(screen.getByText('Selected seats: FLOOR-1, FLOOR-2')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Confirm/ }))
+
+    expect(onConfirm).toHaveBeenCalledWith(2, {
+      template: 'concert',
+      seats: ['FLOOR-1', 'FLOOR-2'],
+    })
+  })
+
+  it('only allows as many seats as the ticket count', async () => {
+    const { user } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Seat FLOOR-1' }))
+
+    expect(screen.getByRole('button', { name: 'Seat FLOOR-2' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Add one ticket' }))
+
+    expect(screen.getByRole('button', { name: 'Seat FLOOR-2' })).toBeEnabled()
+  })
+
+  it('blocks confirmation until every ticket has a seat', async () => {
+    const { user, onConfirm } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Add one ticket' }))
+    await user.click(screen.getByRole('button', { name: 'Seat FLOOR-1' }))
+
+    expect(screen.getByText(/Select 1 more seat/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Confirm/ })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Seat FLOOR-1' }))
+
+    expect(screen.queryByText(/Select .* more seat/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Confirm/ }))
+    expect(onConfirm).toHaveBeenCalledWith(2, { template: 'concert' })
+  })
+
+  it('drops seats that no longer fit when the ticket count falls', async () => {
+    const { user, onConfirm } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Add one ticket' }))
+    await user.click(screen.getByRole('button', { name: 'Seat FLOOR-1' }))
+    await user.click(screen.getByRole('button', { name: 'Seat FLOOR-2' }))
+    await user.click(screen.getByRole('button', { name: 'Remove one ticket' }))
+
+    expect(screen.getByText('Selected seats: FLOOR-1')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Confirm/ }))
+    expect(onConfirm).toHaveBeenCalledWith(1, {
+      template: 'concert',
+      seats: ['FLOOR-1'],
+    })
+  })
+
+  it('resets seats and quantity when the selected event changes', async () => {
+    const { user, view } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Add one ticket' }))
+    await user.click(screen.getByRole('button', { name: 'Seat FLOOR-1' }))
+    expect(screen.getByText('Selected seats: FLOOR-1')).toBeInTheDocument()
+
+    view.rerender(
+      <BookingModal
+        event={{ ...event, id: 'event-2', name: 'Jazz Night' }}
+        submitting={false}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByLabelText('Number of tickets')).toHaveValue(1)
+    expect(screen.queryByText(/Selected seats:/)).not.toBeInTheDocument()
   })
 })

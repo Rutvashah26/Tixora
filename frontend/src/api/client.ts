@@ -1,6 +1,7 @@
 import type {
   AuthResponse,
   Booking,
+  BookingMetadata,
   EventFilters,
   EventInput,
   EventItem,
@@ -111,10 +112,11 @@ export function bookTickets(
   token: string,
   eventId: string,
   tickets: number,
+  metadata?: BookingMetadata,
 ): Promise<Booking> {
   return request<Booking>(`/events/${eventId}/book`, {
     method: 'POST',
-    body: { tickets },
+    body: metadata ? { tickets, metadata } : { tickets },
     token,
   })
 }

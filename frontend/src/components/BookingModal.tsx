@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Minus, Plus, Ticket } from 'lucide-react'
 import Modal from './Modal'
+import SeatPicker from './SeatPicker'
 import { formatMoney } from '../lib/format'
-import type { EventItem } from '../api/types'
+import type { BookingMetadata, EventItem } from '../api/types'
 
 interface BookingModalProps {
   event: EventItem | null
   submitting: boolean
   onClose: () => void
-  onConfirm: (tickets: number) => void
+  onConfirm: (tickets: number, metadata: BookingMetadata) => void
 }
 
 export default function BookingModal({
@@ -18,9 +19,13 @@ export default function BookingModal({
   onConfirm,
 }: BookingModalProps) {
   const [count, setCount] = useState('1')
+  const [selectedSeats, setSelectedSeats] = useState<string[]>([])
 
   useEffect(() => {
-    if (event) setCount('1')
+    if (event) {
+      setCount('1')
+      setSelectedSeats([])
+    }
   }, [event])
 
   if (!event) return null
@@ -31,21 +36,41 @@ export default function BookingModal({
   const tickets = valid ? parsed : 0
   const total = event.ticketPrice * tickets
   const lowSeats = max > 0 && max < 20
+  const seatGap = valid ? parsed - selectedSeats.length : 0
+  const partialSeats = valid && selectedSeats.length > 0 && seatGap > 0
 
-  const clampTo = (value: number) =>
-    setCount(String(Math.min(Math.max(Math.trunc(value), 1), max)))
+  const trimSeats = (limit: number) =>
+    setSelectedSeats((current) => current.slice(0, Math.max(0, limit)))
+
+  const clampTo = (value: number) => {
+    const next = Math.min(Math.max(Math.trunc(value), 1), max)
+    setCount(String(next))
+    trimSeats(next)
+  }
 
   const change = (raw: string) => {
-    if (/^\d*$/.test(raw)) setCount(raw)
+    if (!/^\d*$/.test(raw)) return
+    setCount(raw)
+    const value = Number.parseInt(raw, 10)
+    if (Number.isInteger(value) && value >= 1) trimSeats(value)
   }
 
   const settle = () => {
     if (count === '') {
       setCount('1')
+      trimSeats(1)
       return
     }
     const value = Number.parseInt(count, 10)
     clampTo(Number.isFinite(value) ? value : 1)
+  }
+
+  const confirm = () => {
+    const metadata: BookingMetadata =
+      selectedSeats.length > 0
+        ? { template: event.category, seats: selectedSeats }
+        : { template: event.category }
+    onConfirm(parsed, metadata)
   }
 
   const hint =
@@ -56,6 +81,11 @@ export default function BookingModal({
         : parsed > max
           ? `Only ${max} seat${max === 1 ? '' : 's'} left`
           : null
+
+  const describedBy =
+    [hint ? 'ticket-count-hint' : null, partialSeats ? 'seat-selection-hint' : null]
+      .filter(Boolean)
+      .join(' ') || undefined
 
   return (
     <Modal
@@ -69,8 +99,8 @@ export default function BookingModal({
           </button>
           <button
             type="button"
-            disabled={submitting || max < 1 || !valid}
-            onClick={() => onConfirm(parsed)}
+            disabled={submitting || max < 1 || !valid || partialSeats}
+            onClick={confirm}
             className="btn-primary"
           >
             <Ticket className="h-4 w-4" />
@@ -111,8 +141,8 @@ export default function BookingModal({
             onFocus={(input) => input.currentTarget.select()}
             onClick={(input) => input.currentTarget.select()}
             onBlur={settle}
-            aria-invalid={hint ? true : undefined}
-            aria-describedby={hint ? 'ticket-count-hint' : undefined}
+            aria-invalid={hint || partialSeats ? true : undefined}
+            aria-describedby={describedBy}
             className="field-input w-24 py-2.5 text-center text-lg font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <button
@@ -134,6 +164,28 @@ export default function BookingModal({
           Type any number, or use − / + to adjust.
         </p>
       </div>
+
+      <SeatPicker
+        category={event.category}
+        selected={selectedSeats}
+        maxSeats={valid ? parsed : 0}
+        disabled={submitting}
+        onChange={setSelectedSeats}
+      />
+
+      {selectedSeats.length > 0 && (
+        <div className="space-y-1 rounded-xl border border-cyan-400/20 bg-cyan-400/5 px-3 py-2">
+          <p className="text-xs font-medium text-cyan-200">
+            Selected seats: {selectedSeats.join(', ')}
+          </p>
+          {partialSeats && (
+            <p id="seat-selection-hint" className="text-xs text-amber-300">
+              Select {seatGap} more seat{seatGap === 1 ? '' : 's'} or reduce the
+              ticket count.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm">
         <span className="text-slate-400">Live total</span>

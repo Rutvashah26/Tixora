@@ -12,7 +12,7 @@ import EventCard from '../components/EventCard'
 import { EmptyState, ErrorBanner, SkeletonGrid } from '../components/Feedback'
 import SearchFilters from '../components/SearchFilters'
 import { bookTickets, listEvents, searchEvents, ApiError } from '../api/client'
-import type { EventFilters, EventItem } from '../api/types'
+import type { BookingMetadata, EventFilters, EventItem } from '../api/types'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 
@@ -114,11 +114,11 @@ export default function HomePage() {
     void load({})
   }
 
-  const confirmBooking = async (tickets: number) => {
+  const confirmBooking = async (tickets: number, metadata: BookingMetadata) => {
     if (!token || !selected) return
     setBooking(true)
     try {
-      await bookTickets(token, selected.id, tickets)
+      await bookTickets(token, selected.id, tickets, metadata)
       toast.push(
         `Booked ${tickets} ticket${tickets === 1 ? '' : 's'} for ${selected.name}`,
         'success',

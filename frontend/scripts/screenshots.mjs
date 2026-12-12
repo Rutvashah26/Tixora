@@ -43,6 +43,7 @@ await shot('02-home.png')
 
 await page.getByRole('button', { name: 'Book tickets' }).first().click()
 await page.getByRole('dialog').waitFor()
+await page.getByRole('button', { name: /^Seat / }).first().click()
 await shot('03-booking-modal.png')
 
 await page.getByRole('button', { name: /^Confirm/ }).click()

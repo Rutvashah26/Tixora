@@ -8,6 +8,12 @@ export interface User {
 
 export type Category = 'concert' | 'conference' | 'sports' | 'theatre'
 
+export interface BookingMetadata {
+  template: Category
+  seats?: string[]
+  [key: string]: unknown
+}
+
 export interface EventItem {
   id: string
   code: string
@@ -39,6 +45,7 @@ export interface Booking {
   bookedAt: string
   status: 'confirmed' | 'cancelled'
   cancelledAt: string | null
+  metadata: BookingMetadata | null
   event: EventSummary
 }
 

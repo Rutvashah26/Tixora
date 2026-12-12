@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, MapPin, Ticket, XCircle } from 'lucide-react'
+import { Armchair, CalendarDays, MapPin, Ticket, XCircle } from 'lucide-react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { EmptyState, ErrorBanner } from '../components/Feedback'
 import { cancelBooking, listMyBookings, ApiError } from '../api/client'
@@ -142,6 +142,31 @@ export default function MyBookingsPage() {
                           {formatDateTime(booking.event.dateTime)}
                         </span>
                       </div>
+                      {booking.metadata && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {booking.metadata.seats && booking.metadata.seats.length > 0 ? (
+                            <>
+                              <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                                <Armchair className="h-3.5 w-3.5 text-cyan-300/70" />
+                                Seats
+                              </span>
+                              {booking.metadata.seats.map((seat) => (
+                                <span
+                                  key={seat}
+                                  className="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 font-mono text-[11px] font-medium text-cyan-200"
+                                >
+                                  {seat}
+                                </span>
+                              ))}
+                            </>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                              <Armchair className="h-3.5 w-3.5 text-cyan-300/70" />
+                              General admission
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                     {cancellable && (
                       <button

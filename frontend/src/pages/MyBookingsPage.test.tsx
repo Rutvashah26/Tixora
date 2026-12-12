@@ -28,6 +28,7 @@ function booking(overrides: Partial<Booking> = {}): Booking {
     bookedAt: '2030-01-01T12:00:00Z',
     status: 'confirmed',
     cancelledAt: null,
+    metadata: null,
     event: {
       id: 'event-1',
       code: 'EVT-001',
@@ -119,5 +120,33 @@ describe('MyBookingsPage cancel visibility', () => {
     expect(cancelMock).toHaveBeenCalledWith('test-token', 'booking-1')
     expect(await screen.findByText('Cancelled')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
+  })
+
+  it('shows selected seats and general admission metadata', async () => {
+    listMock.mockResolvedValue([
+      booking({
+        id: 'with-seats',
+        metadata: {
+          template: 'concert',
+          seats: ['FLOOR-1', 'FLOOR-2'],
+        },
+      }),
+      booking({
+        id: 'general-admission',
+        metadata: { template: 'theatre' },
+        event: {
+          ...booking().event,
+          id: 'event-2',
+          name: 'Theatre Night',
+          category: 'theatre',
+        },
+      }),
+    ])
+
+    renderPage()
+
+    expect(await screen.findByText('FLOOR-1')).toBeInTheDocument()
+    expect(screen.getByText('FLOOR-2')).toBeInTheDocument()
+    expect(screen.getByText('General admission')).toBeInTheDocument()
   })
 })
