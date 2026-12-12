@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Drama, LayoutGrid, Music2, Presentation, RotateCcw, Search, Trophy } from 'lucide-react'
+import {
+  Drama,
+  LayoutGrid,
+  Mic,
+  Music2,
+  Presentation,
+  RotateCcw,
+  Search,
+  Tent,
+  Trophy,
+} from 'lucide-react'
 import { Field } from './Field'
 import { todayLocalDate } from '../lib/format'
 import type { EventFilters } from '../api/types'
@@ -10,6 +20,8 @@ const categories = [
   { value: 'sports', label: 'Sports', icon: Trophy },
   { value: 'theatre', label: 'Theatre', icon: Drama },
   { value: 'conference', label: 'Conference', icon: Presentation },
+  { value: 'comedy', label: 'Comedy', icon: Mic },
+  { value: 'festival', label: 'Festival', icon: Tent },
 ]
 
 export default function SearchFilters({

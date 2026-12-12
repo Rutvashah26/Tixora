@@ -122,31 +122,85 @@ describe('MyBookingsPage cancel visibility', () => {
     expect(screen.queryByRole('button', { name: 'Cancel booking' })).not.toBeInTheDocument()
   })
 
-  it('shows selected seats and general admission metadata', async () => {
+  it('renders the metadata badges for every booking template', async () => {
     listMock.mockResolvedValue([
       booking({
-        id: 'with-seats',
+        id: 'seats',
         metadata: {
-          template: 'concert',
-          seats: ['FLOOR-1', 'FLOOR-2'],
+          template: 'theatre',
+          seats: ['D5', 'D6'],
+        },
+        event: {
+          ...booking().event,
+          id: 'event-seats',
+          name: 'Theatre Night',
+          category: 'theatre',
+        },
+      }),
+      booking({
+        id: 'zone',
+        metadata: { template: 'concert', zone: 'fan_pit', standingOnly: true },
+        event: {
+          ...booking().event,
+          id: 'event-zone',
+          name: 'Stadium Rock',
+          category: 'concert',
+        },
+      }),
+      booking({
+        id: 'stand',
+        metadata: { template: 'sports', stand: 'north', tier: 'upper' },
+        event: {
+          ...booking().event,
+          id: 'event-stand',
+          name: 'City Derby',
+          category: 'sports',
+        },
+      }),
+      booking({
+        id: 'slot',
+        metadata: { template: 'festival', timeSlot: 'evening' },
+        event: {
+          ...booking().event,
+          id: 'event-slot',
+          name: 'Harbour Festival',
+          category: 'festival',
+        },
+      }),
+      booking({
+        id: 'pass',
+        metadata: {
+          template: 'conference',
+          passType: 'student',
+          attendeeName: 'Ada Lovelace',
+        },
+        event: {
+          ...booking().event,
+          id: 'event-pass',
+          name: 'FutureStack',
+          category: 'conference',
         },
       }),
       booking({
         id: 'general-admission',
-        metadata: { template: 'theatre' },
+        metadata: { template: 'comedy' },
         event: {
           ...booking().event,
-          id: 'event-2',
-          name: 'Theatre Night',
-          category: 'theatre',
+          id: 'event-ga',
+          name: 'Comedy Night',
+          category: 'comedy',
         },
       }),
     ])
 
     renderPage()
 
-    expect(await screen.findByText('FLOOR-1')).toBeInTheDocument()
-    expect(screen.getByText('FLOOR-2')).toBeInTheDocument()
+    expect(await screen.findByText('D5')).toBeInTheDocument()
+    expect(screen.getByText('D6')).toBeInTheDocument()
+    expect(screen.getByText('Fan Pit')).toBeInTheDocument()
+    expect(screen.getByText('North Stand · Upper Tier')).toBeInTheDocument()
+    expect(screen.getByText('Evening (4 PM–8 PM)')).toBeInTheDocument()
+    expect(screen.getByText('Student Pass · Ada Lovelace')).toBeInTheDocument()
     expect(screen.getByText('General admission')).toBeInTheDocument()
   })
 })

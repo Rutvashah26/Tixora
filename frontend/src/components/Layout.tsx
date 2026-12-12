@@ -4,9 +4,11 @@ import {
   Drama,
   LayoutGrid,
   LogOut,
+  Mic,
   Music2,
   Presentation,
   Shield,
+  Tent,
   Ticket,
   Trophy,
 } from 'lucide-react'
@@ -19,6 +21,8 @@ const categories = [
   { label: 'Sports', value: 'sports', icon: Trophy },
   { label: 'Theatre', value: 'theatre', icon: Drama },
   { label: 'Conferences', value: 'conference', icon: Presentation },
+  { label: 'Comedy', value: 'comedy', icon: Mic },
+  { label: 'Festivals', value: 'festival', icon: Tent },
 ]
 
 const tabBase =

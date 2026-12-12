@@ -63,6 +63,7 @@ export default function HomePage() {
   const [availableOnly, setAvailableOnly] = useState(false)
   const [selected, setSelected] = useState<EventItem | null>(null)
   const [booking, setBooking] = useState(false)
+  const [bookingRetry, setBookingRetry] = useState(0)
   const [resetNonce, setResetNonce] = useState(0)
 
   const visibleEvents = availableOnly
@@ -127,7 +128,19 @@ export default function HomePage() {
       await load(applied)
     } catch (caught) {
       toast.push(caught instanceof ApiError ? caught.message : 'Booking failed', 'error')
-      if (caught instanceof ApiError && caught.code === 'INSUFFICIENT_SEATS') {
+      const staleInventoryCodes = [
+        'INSUFFICIENT_SEATS',
+        'SEAT_ALREADY_BOOKED',
+        'ZONE_CAPACITY_EXCEEDED',
+        'STAND_CAPACITY_EXCEEDED',
+        'TIME_SLOT_CAPACITY_EXCEEDED',
+        'TIME_SLOT_STARTED',
+      ]
+      if (
+        caught instanceof ApiError &&
+        staleInventoryCodes.includes(caught.code)
+      ) {
+        setBookingRetry((value) => value + 1)
         await load(applied)
       }
     } finally {
@@ -154,7 +167,7 @@ export default function HomePage() {
               Live seats · instant booking
             </span>
             <h1 className="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-              Book Concerts, Sports, Theatre &amp; Conferences
+              Book Concerts, Sports, Theatre, Comedy &amp; More
             </h1>
             <p className="mx-auto mt-4 min-h-6 max-w-2xl text-base text-slate-300 sm:text-lg">
               <Typewriter text={HERO_TEXT} />
@@ -245,7 +258,9 @@ export default function HomePage() {
       </div>
 
       <BookingModal
+        key={`${selected?.id ?? 'none'}-${bookingRetry}`}
         event={selected}
+        token={token}
         submitting={booking}
         onClose={() => setSelected(null)}
         onConfirm={confirmBooking}

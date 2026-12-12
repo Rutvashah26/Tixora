@@ -16,7 +16,15 @@ describe('SearchFilters', () => {
     setup()
 
     expect(screen.getByLabelText('Name or venue')).toBeInTheDocument()
-    for (const tab of ['All', 'Concert', 'Sports', 'Theatre', 'Conference']) {
+    for (const tab of [
+      'All',
+      'Concert',
+      'Sports',
+      'Theatre',
+      'Conference',
+      'Comedy',
+      'Festival',
+    ]) {
       expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
     }
     expect(screen.getByLabelText('From date')).toBeInTheDocument()

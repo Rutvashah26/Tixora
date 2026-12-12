@@ -43,4 +43,20 @@ describe('admin navigation visibility', () => {
     expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument()
     expect(screen.getAllByText('Admin').length).toBeGreaterThan(0)
   })
+
+  it('offers every quick category link', () => {
+    renderLayout('user')
+
+    for (const label of [
+      'All Events',
+      'Concerts',
+      'Sports',
+      'Theatre',
+      'Conferences',
+      'Comedy',
+      'Festivals',
+    ]) {
+      expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
+    }
+  })
 })

@@ -8,9 +8,17 @@ interface ModalProps {
   children: ReactNode
   footer?: ReactNode
   labelledBy?: string
+  size?: 'md' | 'lg'
 }
 
-export default function Modal({ open, title, onClose, children, footer }: ModalProps) {
+export default function Modal({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  size = 'md',
+}: ModalProps) {
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -39,7 +47,9 @@ export default function Modal({ open, title, onClose, children, footer }: ModalP
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="glass-panel relative w-full max-w-md p-5 shadow-2xl"
+        className={`glass-panel relative max-h-[90vh] w-full overflow-y-auto p-5 shadow-2xl ${
+          size === 'lg' ? 'max-w-4xl' : 'max-w-md'
+        }`}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-lg font-semibold text-white">{title}</h2>

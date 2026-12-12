@@ -5,8 +5,17 @@ import { EmptyState, ErrorBanner } from '../components/Feedback'
 import { cancelBooking, listMyBookings, ApiError } from '../api/client'
 import type { Booking } from '../api/types'
 import { formatDateTime, formatMoney, hasStarted } from '../lib/format'
+import { summariseMetadata } from '../lib/bookingLabels'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+
+function MetadataChip({ label }: { label: string }) {
+  return (
+    <span className="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-medium text-cyan-200">
+      {label}
+    </span>
+  )
+}
 
 function statusBadge(booking: Booking) {
   if (booking.status === 'cancelled') {
@@ -142,31 +151,58 @@ export default function MyBookingsPage() {
                           {formatDateTime(booking.event.dateTime)}
                         </span>
                       </div>
-                      {booking.metadata && (
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          {booking.metadata.seats && booking.metadata.seats.length > 0 ? (
-                            <>
-                              <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                      {booking.metadata && (() => {
+                        const summary = summariseMetadata(booking.metadata)
+                        if (summary.generalAdmission) {
+                          return (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
                                 <Armchair className="h-3.5 w-3.5 text-cyan-300/70" />
-                                Seats
+                                General admission
                               </span>
-                              {booking.metadata.seats.map((seat) => (
-                                <span
-                                  key={seat}
-                                  className="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 font-mono text-[11px] font-medium text-cyan-200"
-                                >
-                                  {seat}
+                            </div>
+                          )
+                        }
+
+                        return (
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {summary.seats.length > 0 && (
+                              <>
+                                <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                                  <Armchair className="h-3.5 w-3.5 text-cyan-300/70" />
+                                  Seats
                                 </span>
-                              ))}
-                            </>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                              <Armchair className="h-3.5 w-3.5 text-cyan-300/70" />
-                              General admission
-                            </span>
-                          )}
-                        </div>
-                      )}
+                                {summary.seats.map((seat) => (
+                                  <span
+                                    key={seat}
+                                    className="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 font-mono text-[11px] font-medium text-cyan-200"
+                                  >
+                                    {seat}
+                                  </span>
+                                ))}
+                              </>
+                            )}
+                            {summary.zone && <MetadataChip label={summary.zone} />}
+                            {summary.stand && <MetadataChip label={summary.stand} />}
+                            {summary.timeSlot && (
+                              <MetadataChip label={summary.timeSlot} />
+                            )}
+                            {summary.pass && (
+                              <MetadataChip
+                                label={
+                                  summary.attendee
+                                    ? `${summary.pass} · ${summary.attendee}`
+                                    : summary.pass
+                                }
+                              />
+                            )}
+                            {summary.organization && (
+                              <MetadataChip label={summary.organization} />
+                            )}
+                            {summary.note && <MetadataChip label={summary.note} />}
+                          </div>
+                        )
+                      })()}
                     </div>
                     {cancellable && (
                       <button

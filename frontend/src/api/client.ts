@@ -2,6 +2,7 @@ import type {
   AuthResponse,
   Booking,
   BookingMetadata,
+  EventAvailability,
   EventFilters,
   EventInput,
   EventItem,
@@ -73,6 +74,13 @@ export function loginUser(input: { email: string; password: string }): Promise<A
 
 export function listEvents(token: string): Promise<EventItem[]> {
   return request<EventItem[]>('/events', { token })
+}
+
+export function fetchAvailability(
+  token: string,
+  eventId: string,
+): Promise<EventAvailability> {
+  return request<EventAvailability>(`/events/${eventId}/availability`, { token })
 }
 
 export function searchEvents(token: string, filters: EventFilters): Promise<EventItem[]> {

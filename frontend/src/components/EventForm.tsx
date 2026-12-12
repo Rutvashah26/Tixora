@@ -8,6 +8,9 @@ const categoryOptions = [
   { value: 'conference', label: 'Conference' },
   { value: 'sports', label: 'Sports' },
   { value: 'theatre', label: 'Theatre' },
+  { value: 'comedy', label: 'Comedy' },
+  { value: 'festival', label: 'Festival' },
+  { value: 'exhibition', label: 'Exhibition' },
 ]
 
 function defaultDateTime(): string {

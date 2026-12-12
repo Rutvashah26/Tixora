@@ -6,12 +6,72 @@ export interface User {
   createdAt: string
 }
 
-export type Category = 'concert' | 'conference' | 'sports' | 'theatre'
+export type Category =
+  | 'comedy'
+  | 'concert'
+  | 'conference'
+  | 'exhibition'
+  | 'festival'
+  | 'sports'
+  | 'theatre'
 
 export interface BookingMetadata {
   template: Category
   seats?: string[]
+  zone?: string
+  stand?: string
+  tier?: string
+  timeSlot?: string
+  passType?: string
+  attendeeName?: string
+  organization?: string
+  note?: string
+  standingOnly?: boolean
   [key: string]: unknown
+}
+
+export interface ZoneAvailability {
+  id: string
+  label: string
+  capacity: number
+  remaining: number
+  tags: string[]
+}
+
+export interface TierAvailability {
+  id: string
+  label: string
+  capacity: number
+  remaining: number
+}
+
+export interface StandAvailability {
+  id: string
+  label: string
+  tiers: TierAvailability[]
+}
+
+export interface TimeSlotAvailability {
+  id: string
+  label: string
+  capacity: number
+  remaining: number
+  started: boolean
+}
+
+export interface PassTypeAvailability {
+  id: string
+  label: string
+}
+
+export interface EventAvailability {
+  template: Category
+  seatsAvailable: number
+  soldSeats: string[]
+  zones: ZoneAvailability[]
+  stands: StandAvailability[]
+  timeSlots: TimeSlotAvailability[]
+  passTypes: PassTypeAvailability[]
 }
 
 export interface EventItem {

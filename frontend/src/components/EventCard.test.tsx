@@ -52,4 +52,10 @@ describe('EventCard book button states', () => {
 
     expect(screen.getByText('80 seats left')).toHaveClass('text-slate-500')
   })
+
+  it('badges the newer categories', () => {
+    renderCard({ category: 'comedy' })
+
+    expect(screen.getByText('Comedy')).toHaveClass('text-rose-200')
+  })
 })

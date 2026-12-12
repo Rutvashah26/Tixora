@@ -1,80 +1,158 @@
 import type { Category } from '../api/types'
 
+export type BookingTemplateKind = 'seatmap' | 'zone' | 'timeslot' | 'standard'
+
+export interface SeatRow {
+  id: string
+  label: string
+  /** Logical column groups, e.g. [3, 6, 3] for an aisle-separated row. */
+  widths: number[]
+  seats: string[]
+  bestSeats: string[]
+}
+
 export interface SeatSection {
   id: string
   label: string
-  seats: string[]
+  rows: SeatRow[]
 }
 
 export interface SeatTemplate {
   category: Category
   title: string
   description: string
+  maxTickets: number
+  stageLabel: string
   sections: SeatSection[]
+  crowdWorkZone?: boolean
 }
 
-function section(
+function row(
   id: string,
   label: string,
-  prefix: string,
-  count: number,
-  separator = '',
-): SeatSection {
+  seats: string[],
+  widths: number[],
+  bestCount = 0,
+): SeatRow {
+  const start = Math.max(0, Math.floor((seats.length - bestCount) / 2))
   return {
     id,
     label,
-    seats: Array.from(
-      { length: count },
-      (_, index) => `${prefix}${separator}${index + 1}`,
-    ),
+    widths,
+    seats,
+    bestSeats: bestCount > 0 ? seats.slice(start, start + bestCount) : [],
   }
 }
 
-/**
- * Category-specific seating layouts. Labels must match the backend
- * booking templates so a selection is always accepted by the API.
- */
-export const SEAT_TEMPLATES: Record<Category, SeatTemplate> = {
-  theatre: {
-    category: 'theatre',
-    title: 'Theatre seating',
-    description: 'Rows A–F, twelve seats each.',
-    sections: ['A', 'B', 'C', 'D', 'E', 'F'].map((row) =>
-      section(`row-${row.toLowerCase()}`, `Row ${row}`, row, 12),
-    ),
-  },
-  concert: {
-    category: 'concert',
-    title: 'Concert zones',
-    description: 'Pick a floor or balcony seat.',
-    sections: [
-      section('floor', 'Floor', 'FLOOR', 30, '-'),
-      section('balcony', 'Balcony', 'BALCONY', 30, '-'),
-    ],
-  },
-  sports: {
-    category: 'sports',
-    title: 'Stadium stands',
-    description: 'Choose your stand and seat number.',
-    sections: [
-      section('north', 'North stand', 'NORTH', 20, '-'),
-      section('south', 'South stand', 'SOUTH', 20, '-'),
-      section('east', 'East stand', 'EAST', 20, '-'),
-      section('west', 'West stand', 'WEST', 20, '-'),
-    ],
-  },
-  conference: {
-    category: 'conference',
-    title: 'Conference tables',
-    description: 'Reserve a chair at one of six tables.',
-    sections: [1, 2, 3, 4, 5, 6].map((table) =>
-      section(`table-${table}`, `Table ${table}`, `T${table}`, 10, '-'),
-    ),
-  },
+function numberedSeats(prefix: string, count: number, separator = ''): string[] {
+  return Array.from({ length: count }, (_, index) => `${prefix}${separator}${index + 1}`)
+}
+
+function theatreRow(letter: string, count: number, widths: number[], best: number): SeatRow {
+  return row(`row-${letter.toLowerCase()}`, letter, numberedSeats(letter, count), widths, best)
+}
+
+function clubRow(
+  id: string,
+  label: string,
+  prefix: string,
+  from: number,
+  to: number,
+): SeatRow {
+  const seats = numberedSeats(prefix, to, '-').slice(from - 1)
+  return row(id, label, seats, [seats.length])
+}
+
+const THEATRE_TEMPLATE: SeatTemplate = {
+  category: 'theatre',
+  title: 'Theatre seating',
+  description: 'Pick a seat across three tiered sections.',
+  maxTickets: 10,
+  stageLabel: 'STAGE / SCREEN',
+  sections: [
+    {
+      id: 'orchestra',
+      label: 'Orchestra',
+      rows: [
+        theatreRow('A', 12, [3, 6, 3], 4),
+        theatreRow('B', 12, [3, 6, 3], 4),
+        theatreRow('C', 12, [3, 6, 3], 4),
+      ],
+    },
+    {
+      id: 'grand-circle',
+      label: 'Grand Circle',
+      rows: [
+        theatreRow('D', 14, [4, 6, 4], 6),
+        theatreRow('E', 14, [4, 6, 4], 6),
+        theatreRow('F', 14, [4, 6, 4], 6),
+      ],
+    },
+    {
+      id: 'royal-balcony',
+      label: 'Royal Balcony',
+      rows: [
+        theatreRow('G', 10, [2, 2, 2, 2, 2], 2),
+        theatreRow('H', 10, [2, 2, 2, 2, 2], 2),
+      ],
+    },
+  ],
+}
+
+const COMEDY_TEMPLATE: SeatTemplate = {
+  category: 'comedy',
+  title: 'Comedy club',
+  description: 'Front-row tables sit in the crowd-work zone.',
+  maxTickets: 6,
+  stageLabel: 'STAGE',
+  crowdWorkZone: true,
+  sections: [
+    {
+      id: 'front-row',
+      label: 'Front-Row Tables',
+      rows: [
+        clubRow('front-a', 'Front A', 'FRONT', 1, 4),
+        clubRow('front-b', 'Front B', 'FRONT', 5, 8),
+      ],
+    },
+    {
+      id: 'standard-rows',
+      label: 'Standard Rows',
+      rows: [
+        row('standard-a', 'Row A', numberedSeats('STD-', 8).slice(0, 8), [8]),
+        row('standard-b', 'Row B', numberedSeats('STD-', 16).slice(8), [8]),
+        row('standard-c', 'Row C', numberedSeats('STD-', 24).slice(16), [8]),
+      ],
+    },
+  ],
+}
+
+/** Category-specific seating layouts. Theatre and comedy use seat maps. */
+export const SEAT_TEMPLATES: Partial<Record<Category, SeatTemplate>> = {
+  theatre: THEATRE_TEMPLATE,
+  comedy: COMEDY_TEMPLATE,
+}
+
+const TEMPLATE_KINDS: Record<Category, BookingTemplateKind> = {
+  theatre: 'seatmap',
+  comedy: 'seatmap',
+  sports: 'zone',
+  concert: 'zone',
+  festival: 'timeslot',
+  exhibition: 'timeslot',
+  conference: 'standard',
+}
+
+export function bookingTemplateKind(category: Category): BookingTemplateKind {
+  return TEMPLATE_KINDS[category] ?? 'standard'
 }
 
 export function seatTemplateFor(category: Category): SeatTemplate {
-  return SEAT_TEMPLATES[category]
+  return SEAT_TEMPLATES[category] ?? THEATRE_TEMPLATE
+}
+
+export function seatRows(template: SeatTemplate): SeatRow[] {
+  return template.sections.flatMap((section) => section.rows)
 }
 
 /** Compact label shown inside a seat button (the full label stays accessible). */

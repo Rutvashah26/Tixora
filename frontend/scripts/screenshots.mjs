@@ -41,9 +41,19 @@ await settleToasts()
 await settleHero()
 await shot('02-home.png')
 
-await page.getByRole('button', { name: 'Book tickets' }).first().click()
+await Promise.all([
+  page.waitForResponse(
+    (response) =>
+      response.url().includes('/events/search') &&
+      response.url().includes('category=theatre'),
+  ),
+  page.getByRole('link', { name: 'Theatre' }).click(),
+])
+const firstTheatreCard = page.locator('article').filter({ hasText: 'Theatre' }).first()
+await firstTheatreCard.getByRole('button', { name: 'Book tickets' }).click()
 await page.getByRole('dialog').waitFor()
-await page.getByRole('button', { name: /^Seat / }).first().click()
+await page.getByRole('heading', { name: 'Theatre seating' }).waitFor()
+await page.locator('button[aria-label^="Seat "]:enabled').first().click()
 await shot('03-booking-modal.png')
 
 await page.getByRole('button', { name: /^Confirm/ }).click()

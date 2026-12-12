@@ -7,6 +7,9 @@ const categoryStyles: Record<string, string> = {
   sports: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200',
   theatre: 'border-amber-400/30 bg-amber-500/10 text-amber-200',
   conference: 'border-sky-400/30 bg-sky-500/10 text-sky-200',
+  comedy: 'border-rose-400/30 bg-rose-500/10 text-rose-200',
+  festival: 'border-lime-400/30 bg-lime-500/10 text-lime-200',
+  exhibition: 'border-violet-400/30 bg-violet-500/10 text-violet-200',
 }
 
 export default function EventCard({

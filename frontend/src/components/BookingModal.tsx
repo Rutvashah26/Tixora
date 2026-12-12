@@ -1,196 +1,187 @@
-import { useEffect, useState } from 'react'
-import { Minus, Plus, Ticket } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { AlertTriangle, RefreshCw } from 'lucide-react'
 import Modal from './Modal'
-import SeatPicker from './SeatPicker'
-import { formatMoney } from '../lib/format'
-import type { BookingMetadata, EventItem } from '../api/types'
+import SeatMapBookingModal from './booking/SeatMapBookingModal'
+import ZoneStandBookingModal from './booking/ZoneStandBookingModal'
+import TimeSlotBookingModal from './booking/TimeSlotBookingModal'
+import StandardBookingModal from './booking/StandardBookingModal'
+import { fetchAvailability, ApiError } from '../api/client'
+import { bookingTemplateKind } from '../lib/seatTemplates'
+import type {
+  BookingMetadata,
+  EventAvailability,
+  EventItem,
+} from '../api/types'
 
 interface BookingModalProps {
   event: EventItem | null
+  token: string | null
   submitting: boolean
   onClose: () => void
   onConfirm: (tickets: number, metadata: BookingMetadata) => void
 }
 
+interface TemplateProps {
+  event: EventItem
+  availability: EventAvailability
+  submitting: boolean
+  onConfirm: (tickets: number, metadata: BookingMetadata) => void
+}
+
+function Template({
+  event,
+  availability,
+  submitting,
+  onConfirm,
+}: TemplateProps) {
+  switch (bookingTemplateKind(event.category)) {
+    case 'seatmap':
+      return (
+        <SeatMapBookingModal
+          event={event}
+          availability={availability}
+          submitting={submitting}
+          onConfirm={onConfirm}
+        />
+      )
+    case 'zone':
+      return (
+        <ZoneStandBookingModal
+          event={event}
+          availability={availability}
+          submitting={submitting}
+          onConfirm={onConfirm}
+        />
+      )
+    case 'timeslot':
+      return (
+        <TimeSlotBookingModal
+          event={event}
+          availability={availability}
+          submitting={submitting}
+          onConfirm={onConfirm}
+        />
+      )
+    default:
+      return (
+        <StandardBookingModal
+          event={event}
+          availability={availability}
+          submitting={submitting}
+          onConfirm={onConfirm}
+        />
+      )
+  }
+}
+
 export default function BookingModal({
   event,
+  token,
   submitting,
   onClose,
   onConfirm,
 }: BookingModalProps) {
-  const [count, setCount] = useState('1')
-  const [selectedSeats, setSelectedSeats] = useState<string[]>([])
+  const eventId = event?.id ?? null
+  const [availability, setAvailability] = useState<EventAvailability | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [nonce, setNonce] = useState(0)
 
   useEffect(() => {
-    if (event) {
-      setCount('1')
-      setSelectedSeats([])
+    setAvailability(null)
+    setError(null)
+    setLoading(false)
+    setNonce(0)
+  }, [eventId])
+
+  const load = useCallback(async () => {
+    if (!eventId) return
+    if (!token) {
+      setError('Sign in again to load live availability')
+      return
     }
-  }, [event])
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await fetchAvailability(token, eventId)
+      setAvailability(data)
+    } catch (caught) {
+      setError(
+        caught instanceof ApiError
+          ? caught.message
+          : 'Could not load live availability',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [eventId, token])
+
+  useEffect(() => {
+    if (eventId) void load()
+  }, [eventId, load, nonce])
 
   if (!event) return null
 
-  const max = event.seatsAvailable
-  const parsed = Number.parseInt(count, 10)
-  const valid = count !== '' && Number.isInteger(parsed) && parsed >= 1 && parsed <= max
-  const tickets = valid ? parsed : 0
-  const total = event.ticketPrice * tickets
-  const lowSeats = max > 0 && max < 20
-  const seatGap = valid ? parsed - selectedSeats.length : 0
-  const partialSeats = valid && selectedSeats.length > 0 && seatGap > 0
-
-  const trimSeats = (limit: number) =>
-    setSelectedSeats((current) => current.slice(0, Math.max(0, limit)))
-
-  const clampTo = (value: number) => {
-    const next = Math.min(Math.max(Math.trunc(value), 1), max)
-    setCount(String(next))
-    trimSeats(next)
-  }
-
-  const change = (raw: string) => {
-    if (!/^\d*$/.test(raw)) return
-    setCount(raw)
-    const value = Number.parseInt(raw, 10)
-    if (Number.isInteger(value) && value >= 1) trimSeats(value)
-  }
-
-  const settle = () => {
-    if (count === '') {
-      setCount('1')
-      trimSeats(1)
-      return
+  const body = (() => {
+    if (loading || (!availability && !error)) {
+      return (
+        <div className="space-y-3" aria-busy="true">
+          <div className="h-5 w-40 animate-pulse rounded bg-white/10" />
+          <div className="h-16 animate-pulse rounded-2xl bg-white/5" />
+          <div className="grid grid-cols-6 gap-1.5">
+            {Array.from({ length: 24 }, (_, index) => (
+              <div
+                key={index}
+                className="h-7 animate-pulse rounded-t-lg bg-white/5"
+              />
+            ))}
+          </div>
+          <div className="h-12 animate-pulse rounded-xl bg-white/5" />
+        </div>
+      )
     }
-    const value = Number.parseInt(count, 10)
-    clampTo(Number.isFinite(value) ? value : 1)
-  }
 
-  const confirm = () => {
-    const metadata: BookingMetadata =
-      selectedSeats.length > 0
-        ? { template: event.category, seats: selectedSeats }
-        : { template: event.category }
-    onConfirm(parsed, metadata)
-  }
+    if (error) {
+      return (
+        <div className="space-y-3 rounded-xl border border-rose-400/30 bg-rose-500/10 p-4 text-sm text-rose-100">
+          <p className="flex items-center gap-2 font-medium">
+            <AlertTriangle className="h-4 w-4" />
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={() => setNonce((value) => value + 1)}
+            className="btn-ghost"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Try again
+          </button>
+        </div>
+      )
+    }
 
-  const hint =
-    count === ''
-      ? 'Enter a ticket count'
-      : parsed < 1
-        ? 'Choose at least one ticket'
-        : parsed > max
-          ? `Only ${max} seat${max === 1 ? '' : 's'} left`
-          : null
-
-  const describedBy =
-    [hint ? 'ticket-count-hint' : null, partialSeats ? 'seat-selection-hint' : null]
-      .filter(Boolean)
-      .join(' ') || undefined
+    return (
+      <Template
+        key={event.id}
+        event={event}
+        availability={availability!}
+        submitting={submitting}
+        onConfirm={onConfirm}
+      />
+    )
+  })()
 
   return (
-    <Modal
-      open
-      title={`Book ${event.name}`}
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" onClick={onClose} className="btn-ghost">
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={submitting || max < 1 || !valid || partialSeats}
-            onClick={confirm}
-            className="btn-primary"
-          >
-            <Ticket className="h-4 w-4" />
-            {submitting ? 'Booking…' : `Confirm · ${formatMoney(total)}`}
-          </button>
-        </>
-      }
-    >
-      <p className="text-sm text-slate-400">
-        {formatMoney(event.ticketPrice)} per ticket ·{' '}
-        <span className={lowSeats ? 'font-semibold text-amber-300' : undefined}>
-          {max} seats available
+    <Modal open title={`Book ${event.name}`} onClose={onClose} size="lg">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-slate-400">
+        <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-semibold uppercase tracking-wide text-slate-300">
+          {event.category}
         </span>
-      </p>
-
-      <div>
-        <div className="flex items-center justify-center gap-4">
-          <button
-            type="button"
-            aria-label="Remove one ticket"
-            onClick={() => clampTo((valid ? parsed : 1) - 1)}
-            disabled={!valid || parsed <= 1}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-40"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <label className="sr-only" htmlFor="ticket-count">
-            Number of tickets
-          </label>
-          <input
-            id="ticket-count"
-            type="number"
-            min={1}
-            max={max}
-            inputMode="numeric"
-            value={count}
-            onChange={(input) => change(input.target.value)}
-            onFocus={(input) => input.currentTarget.select()}
-            onClick={(input) => input.currentTarget.select()}
-            onBlur={settle}
-            aria-invalid={hint || partialSeats ? true : undefined}
-            aria-describedby={describedBy}
-            className="field-input w-24 py-2.5 text-center text-lg font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-          />
-          <button
-            type="button"
-            aria-label="Add one ticket"
-            onClick={() => clampTo((valid ? parsed : 0) + 1)}
-            disabled={valid ? parsed >= max : false}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-        {hint && (
-          <p id="ticket-count-hint" className="mt-2 text-center text-xs text-amber-300">
-            {hint}
-          </p>
-        )}
-        <p className="mt-2 text-center text-xs text-slate-500">
-          Type any number, or use − / + to adjust.
-        </p>
+        <span className="font-mono text-[11px] text-slate-500">{event.code}</span>
+        <span aria-hidden="true">·</span>
+        <span>{event.venue}</span>
       </div>
-
-      <SeatPicker
-        category={event.category}
-        selected={selectedSeats}
-        maxSeats={valid ? parsed : 0}
-        disabled={submitting}
-        onChange={setSelectedSeats}
-      />
-
-      {selectedSeats.length > 0 && (
-        <div className="space-y-1 rounded-xl border border-cyan-400/20 bg-cyan-400/5 px-3 py-2">
-          <p className="text-xs font-medium text-cyan-200">
-            Selected seats: {selectedSeats.join(', ')}
-          </p>
-          {partialSeats && (
-            <p id="seat-selection-hint" className="text-xs text-amber-300">
-              Select {seatGap} more seat{seatGap === 1 ? '' : 's'} or reduce the
-              ticket count.
-            </p>
-          )}
-        </div>
-      )}
-
-      <div className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm">
-        <span className="text-slate-400">Live total</span>
-        <span className="text-lg font-bold text-cyan-300">{formatMoney(total)}</span>
-      </div>
+      {body}
     </Modal>
   )
 }
