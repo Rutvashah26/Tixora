@@ -75,4 +75,33 @@ describe('BookingModal', () => {
 
     expect(onConfirm).toHaveBeenCalledWith(2)
   })
+
+  it('accepts a ticket count typed with the keyboard', async () => {
+    const { user, onConfirm } = setup({ seatsAvailable: 30 })
+    const input = screen.getByLabelText('Number of tickets')
+
+    await user.click(input)
+    await user.keyboard('25')
+
+    expect(input).toHaveValue(25)
+    expect(screen.getByRole('button', { name: /Confirm · \$1,250\.00/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Confirm/ }))
+    expect(onConfirm).toHaveBeenCalledWith(25)
+  })
+
+  it('lets the field be cleared while typing and clamps on blur', async () => {
+    const { user } = setup({ seatsAvailable: 30 })
+    const input = screen.getByLabelText('Number of tickets')
+
+    await user.clear(input)
+    expect(input).toHaveValue(null)
+    expect(screen.getByRole('button', { name: /Confirm · \$0\.00/ })).toBeDisabled()
+
+    await user.type(input, '99')
+    await user.tab()
+
+    expect(input).toHaveValue(30)
+    expect(screen.getByRole('button', { name: /Confirm · \$1,500\.00/ })).toBeInTheDocument()
+  })
 })

@@ -40,4 +40,16 @@ describe('EventCard book button states', () => {
 
     expect(screen.getByRole('button', { name: 'Event started' })).toBeDisabled()
   })
+
+  it('draws attention to low seat counts', () => {
+    renderCard({ seatsAvailable: 18 })
+
+    expect(screen.getByText('Only 18 seats left')).toHaveClass('text-amber-300')
+  })
+
+  it('keeps normal seat counts quiet', () => {
+    renderCard({ seatsAvailable: 80 })
+
+    expect(screen.getByText('80 seats left')).toHaveClass('text-slate-400')
+  })
 })
