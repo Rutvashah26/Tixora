@@ -1,6 +1,9 @@
 import uuid
+from collections.abc import Mapping
 from decimal import Decimal
+from typing import Any
 
+from app.booking_templates import validate_booking_metadata
 from app.clock import Clock
 from app.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.models import Booking, BookingStatus, Event, User
@@ -18,7 +21,13 @@ class BookingService:
         self.events = events
         self.clock = clock
 
-    def book(self, user: User, event_id: uuid.UUID, tickets: int) -> Booking:
+    def book(
+        self,
+        user: User,
+        event_id: uuid.UUID,
+        tickets: int,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> Booking:
         event = self.events.get(event_id)
         if event is None:
             raise NotFoundError("Event not found", code="EVENT_NOT_FOUND")
@@ -29,6 +38,7 @@ class BookingService:
                 "Event has already started", code="EVENT_ALREADY_STARTED"
             )
 
+        booking_metadata = validate_booking_metadata(event.category, metadata, tickets)
         total_price = (Decimal(event.ticket_price) * tickets).quantize(Decimal("0.01"))
 
         remaining = self.events.decrement_seats(event.id, tickets)
@@ -42,6 +52,7 @@ class BookingService:
             event_id=event.id,
             tickets=tickets,
             total_price=total_price,
+            booking_metadata=booking_metadata,
             booked_at=now,
             status=BookingStatus.confirmed,
             event=event,

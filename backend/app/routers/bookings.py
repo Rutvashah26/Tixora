@@ -18,7 +18,7 @@ def book_tickets(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[BookingService, Depends(get_booking_service)],
 ):
-    return service.book(user, event_id, payload.tickets)
+    return service.book(user, event_id, payload.tickets, payload.metadata)
 
 
 @router.get("/bookings/me", response_model=list[BookingOut])

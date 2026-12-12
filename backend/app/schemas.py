@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import (
     BaseModel,
@@ -89,6 +89,7 @@ class AddSeatsRequest(APIModel):
 
 class BookingRequest(APIModel):
     tickets: StrictInt = Field(ge=1)
+    metadata: dict[str, Any] | None = None
 
 
 class UserOut(APIModel):
@@ -135,4 +136,9 @@ class BookingOut(APIModel):
     booked_at: datetime
     status: BookingStatus
     cancelled_at: datetime | None
+    metadata: dict[str, Any] | None = Field(
+        default=None,
+        validation_alias="booking_metadata",
+        serialization_alias="metadata",
+    )
     event: EventSummary

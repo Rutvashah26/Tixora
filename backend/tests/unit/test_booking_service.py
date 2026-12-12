@@ -15,7 +15,7 @@ from tests.unit.fakes import FakeBookingRepository, FakeEventRepository
 NOW = datetime(2030, 1, 1, 12, 0, tzinfo=timezone.utc)
 
 
-def build_service(seats=10, price="50.00", days=7):
+def build_service(seats=10, price="50.00", days=7, category=EventCategory.concert):
     clock = FrozenClock(NOW)
     bookings = FakeBookingRepository()
     events = FakeEventRepository()
@@ -23,7 +23,7 @@ def build_service(seats=10, price="50.00", days=7):
         code="EVT-001",
         name="Rock Night",
         venue="Grand Arena",
-        category=EventCategory.concert,
+        category=category,
         date_time=NOW + timedelta(days=days),
         ticket_price=Decimal(price),
         seats_available=seats,
@@ -182,3 +182,150 @@ def test_my_bookings_are_newest_first():
     bookings = service.list_mine(user)
 
     assert [booking.id for booking in bookings] == [second.id, first.id]
+
+
+# --- Category-specific booking metadata ---------------------------------
+
+
+def test_booking_without_metadata_stores_none():
+    service, _, _, event, _ = build_service()
+
+    booking = service.book(make_user(), event.id, 2)
+
+    assert booking.booking_metadata is None
+
+
+def test_booking_stores_selected_seats_without_changing_the_price():
+    service, _, _, event, _ = build_service(price="50.00")
+    metadata = {
+        "template": "concert",
+        "seats": ["FLOOR-1", "FLOOR-2"],
+        "accessNote": "Aisle seats",
+    }
+
+    booking = service.book(make_user(), event.id, 2, metadata)
+
+    assert booking.booking_metadata == metadata
+    assert booking.total_price == Decimal("100.00")
+    assert event.seats_available == 8
+
+
+def test_booking_allows_template_only_metadata():
+    service, _, _, event, _ = build_service()
+
+    booking = service.book(make_user(), event.id, 2, {"template": "concert"})
+
+    assert booking.booking_metadata == {"template": "concert"}
+
+
+def test_booking_normalises_the_template_to_the_event_category():
+    service, _, _, event, _ = build_service()
+
+    booking = service.book(
+        make_user(),
+        event.id,
+        1,
+        {"template": " CONCERT ", "seats": ["BALCONY-1"]},
+    )
+
+    assert booking.booking_metadata["template"] == "concert"
+
+
+@pytest.mark.parametrize(
+    ("category", "seats"),
+    [
+        (EventCategory.theatre, ["B4", "B5"]),
+        (EventCategory.concert, ["FLOOR-1", "BALCONY-30"]),
+        (EventCategory.sports, ["NORTH-1", "WEST-20"]),
+        (EventCategory.conference, ["T1-1", "T6-10"]),
+    ],
+)
+def test_booking_accepts_each_category_seat_template(category, seats):
+    service, _, _, event, _ = build_service(category=category)
+
+    booking = service.book(
+        make_user(),
+        event.id,
+        2,
+        {"template": category.value, "seats": seats},
+    )
+
+    assert booking.booking_metadata["seats"] == seats
+
+
+def test_booking_rejects_metadata_for_another_category():
+    service, _, _, event, _ = build_service(category=EventCategory.theatre)
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(
+            make_user(),
+            event.id,
+            1,
+            {"template": "concert", "seats": ["FLOOR-1"]},
+        )
+
+    assert excinfo.value.code == "BOOKING_TEMPLATE_MISMATCH"
+    assert event.seats_available == 10
+
+
+def test_booking_rejects_metadata_without_a_template():
+    service, _, _, event, _ = build_service()
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(make_user(), event.id, 1, {"seats": ["FLOOR-1"]})
+
+    assert excinfo.value.code == "BOOKING_TEMPLATE_MISMATCH"
+
+
+def test_booking_rejects_a_seat_count_that_does_not_match_the_tickets():
+    service, _, _, event, _ = build_service()
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(
+            make_user(),
+            event.id,
+            2,
+            {"template": "concert", "seats": ["FLOOR-1"]},
+        )
+
+    assert excinfo.value.code == "SEAT_COUNT_MISMATCH"
+    assert event.seats_available == 10
+
+
+def test_booking_rejects_a_seat_label_outside_the_template():
+    service, _, _, event, _ = build_service(category=EventCategory.theatre)
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(
+            make_user(),
+            event.id,
+            1,
+            {"template": "theatre", "seats": ["Z99"]},
+        )
+
+    assert excinfo.value.code == "INVALID_SEAT_LABEL"
+    assert event.seats_available == 10
+
+
+def test_booking_rejects_duplicate_seats():
+    service, _, _, event, _ = build_service()
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(
+            make_user(),
+            event.id,
+            2,
+            {"template": "concert", "seats": ["FLOOR-1", "FLOOR-1"]},
+        )
+
+    assert excinfo.value.code == "DUPLICATE_SEAT"
+    assert event.seats_available == 10
+
+
+def test_booking_rejects_metadata_that_is_not_an_object():
+    service, _, _, event, _ = build_service()
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(make_user(), event.id, 1, ["FLOOR-1"])  # type: ignore[arg-type]
+
+    assert excinfo.value.code == "INVALID_BOOKING_METADATA"
