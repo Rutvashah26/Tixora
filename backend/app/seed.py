@@ -5,7 +5,7 @@ Usage (from the backend directory, with the virtualenv active):
     python -m app.seed
 
 Idempotent: the admin is only created when missing and demo events are only
-inserted when the events table is empty.
+inserted when their code is not already present.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -131,7 +131,7 @@ def _seed_events(session: Session) -> None:
             "code": "EVT-COMEDY-009",
             "name": "Laugh Track Live",
             "venue": "Riverside Comedy Club",
-            "category": EventCategory.theatre,
+            "category": EventCategory.comedy,
             "date_time": now + timedelta(days=10),
             "ticket_price": Decimal("35.00"),
             "seats_available": 60,
@@ -144,6 +144,33 @@ def _seed_events(session: Session) -> None:
             "date_time": now + timedelta(days=60),
             "ticket_price": Decimal("130.00"),
             "seats_available": 8,
+        },
+        {
+            "code": "EVT-STANDUP-011",
+            "name": "Stand-Up Showcase",
+            "venue": "Riverside Comedy Club",
+            "category": EventCategory.comedy,
+            "date_time": now + timedelta(days=12),
+            "ticket_price": Decimal("30.00"),
+            "seats_available": 40,
+        },
+        {
+            "code": "EVT-FEST-012",
+            "name": "Harbour Lights Festival",
+            "venue": "Harbour Grounds",
+            "category": EventCategory.festival,
+            "date_time": now + timedelta(days=40),
+            "ticket_price": Decimal("65.00"),
+            "seats_available": 300,
+        },
+        {
+            "code": "EVT-EXPO-013",
+            "name": "Design & Craft Expo",
+            "venue": "Exhibition Centre",
+            "category": EventCategory.exhibition,
+            "date_time": now + timedelta(days=33),
+            "ticket_price": Decimal("25.00"),
+            "seats_available": 200,
         },
     ]
 

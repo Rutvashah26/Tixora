@@ -4,16 +4,23 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.dependencies import get_current_user, get_event_service, require_admin
+from app.dependencies import (
+    get_availability_service,
+    get_current_user,
+    get_event_service,
+    require_admin,
+)
 from app.errors import ValidationError
 from app.models import EventCategory, User
 from app.repositories.events import EventSearchFilters
 from app.schemas import (
     AddSeatsRequest,
+    AvailabilityOut,
     EventCreateRequest,
     EventOut,
     EventUpdateRequest,
 )
+from app.services.availability import AvailabilityService
 from app.services.events import EventData, EventService, EventUpdateData
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -89,6 +96,15 @@ def delete_event(
 ):
     service.delete(event_id)
     return Response(status_code=204)
+
+
+@router.get("/{event_id}/availability", response_model=AvailabilityOut)
+def event_availability(
+    event_id: uuid.UUID,
+    _user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[AvailabilityService, Depends(get_availability_service)],
+):
+    return service.get(event_id)
 
 
 @router.post("/{event_id}/add-seats", response_model=EventOut)

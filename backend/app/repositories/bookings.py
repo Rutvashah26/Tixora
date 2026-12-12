@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Booking
+from app.models import Booking, BookingStatus
 
 
 class BookingRepository:
@@ -36,3 +36,17 @@ class BookingRepository:
             .order_by(Booking.booked_at.desc(), Booking.id.desc())
         )
         return list(self.session.scalars(statement))
+
+    def list_confirmed_metadata(
+        self, event_id: uuid.UUID
+    ) -> list[tuple[dict, int]]:
+        """Confirmed booking metadata plus ticket counts for one event."""
+        statement = select(Booking.booking_metadata, Booking.tickets).where(
+            Booking.event_id == event_id,
+            Booking.status == BookingStatus.confirmed,
+        )
+        return [
+            (metadata, tickets)
+            for metadata, tickets in self.session.execute(statement)
+            if metadata is not None
+        ]

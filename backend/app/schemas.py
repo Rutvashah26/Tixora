@@ -129,6 +129,50 @@ class EventSummary(APIModel):
     seats_available: int
 
 
+class ZoneAvailabilityOut(APIModel):
+    id: str
+    label: str
+    capacity: int
+    remaining: int
+    tags: list[str]
+
+
+class TierAvailabilityOut(APIModel):
+    id: str
+    label: str
+    capacity: int
+    remaining: int
+
+
+class StandAvailabilityOut(APIModel):
+    id: str
+    label: str
+    tiers: list[TierAvailabilityOut]
+
+
+class TimeSlotAvailabilityOut(APIModel):
+    id: str
+    label: str
+    capacity: int
+    remaining: int
+    started: bool
+
+
+class PassTypeOut(APIModel):
+    id: str
+    label: str
+
+
+class AvailabilityOut(APIModel):
+    template: EventCategory
+    seats_available: int
+    sold_seats: list[str]
+    zones: list[ZoneAvailabilityOut]
+    stands: list[StandAvailabilityOut]
+    time_slots: list[TimeSlotAvailabilityOut]
+    pass_types: list[PassTypeOut]
+
+
 class BookingOut(APIModel):
     id: uuid.UUID
     tickets: int

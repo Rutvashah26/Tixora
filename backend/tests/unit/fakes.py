@@ -37,6 +37,9 @@ class FakeEventRepository:
     def get(self, event_id):
         return self.events.get(event_id)
 
+    def get_for_update(self, event_id):
+        return self.events.get(event_id)
+
     def get_by_code(self, code: str) -> Event | None:
         return next((e for e in self.events.values() if e.code == code), None)
 
@@ -127,6 +130,15 @@ class FakeBookingRepository:
             for b in self.bookings.values()
             if b.event_id == event_id and b.status == BookingStatus.confirmed
         )
+
+    def list_confirmed_metadata(self, event_id):
+        return [
+            (b.booking_metadata, b.tickets)
+            for b in self.bookings.values()
+            if b.event_id == event_id
+            and b.status == BookingStatus.confirmed
+            and b.booking_metadata is not None
+        ]
 
 
 def _aware(value):

@@ -31,8 +31,11 @@ class UserRole(str, enum.Enum):
 
 
 class EventCategory(str, enum.Enum):
+    comedy = "comedy"
     concert = "concert"
     conference = "conference"
+    exhibition = "exhibition"
+    festival = "festival"
     sports = "sports"
     theatre = "theatre"
 

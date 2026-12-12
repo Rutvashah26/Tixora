@@ -351,23 +351,14 @@ def test_booking_without_metadata_remains_backward_compatible(
     assert body["tickets"] == 2
 
 
-@pytest.mark.parametrize(
-    ("category", "seats"),
-    [
-        ("theatre", ["B4", "B5"]),
-        ("concert", ["FLOOR-1", "BALCONY-30"]),
-        ("sports", ["NORTH-1", "WEST-20"]),
-        ("conference", ["T1-1", "T6-10"]),
-    ],
-)
-def test_booking_accepts_category_specific_metadata(
-    client, admin_headers, user_headers, create_event, category, seats
+def test_booking_accepts_theatre_seat_metadata(
+    client, admin_headers, user_headers, create_event
 ):
     event = create_event(
-        admin_headers(), category=category, ticketPrice=50, seatsAvailable=10
+        admin_headers(), category="theatre", ticketPrice=50, seatsAvailable=10
     )
     headers = user_headers()
-    metadata = {"template": category, "seats": seats}
+    metadata = {"template": "theatre", "seats": ["B4", "B5"]}
 
     response = client.post(
         f"/api/events/{event['id']}/book",
@@ -385,12 +376,11 @@ def test_booking_accepts_category_specific_metadata(
 def test_booking_metadata_is_returned_when_listing_my_bookings(
     client, admin_headers, user_headers, create_event
 ):
-    event = create_event(admin_headers(), ticketPrice=50)
+    event = create_event(admin_headers(), category="theatre", ticketPrice=50)
     headers = user_headers()
     metadata = {
-        "template": "concert",
-        "seats": ["FLOOR-1", "FLOOR-2"],
-        "accessNote": "Aisle seats",
+        "template": "theatre",
+        "seats": ["D5", "D6"],
     }
 
     booking = client.post(
@@ -416,7 +406,7 @@ def test_booking_rejects_metadata_for_another_category(
         headers=headers,
         json={
             "tickets": 1,
-            "metadata": {"template": "concert", "seats": ["FLOOR-1"]},
+            "metadata": {"template": "concert", "zone": "fan_pit"},
         },
     )
 
@@ -427,7 +417,7 @@ def test_booking_rejects_metadata_for_another_category(
 def test_booking_rejects_a_seat_count_that_does_not_match(
     client, admin_headers, user_headers, create_event
 ):
-    event = create_event(admin_headers(), seatsAvailable=5)
+    event = create_event(admin_headers(), category="theatre", seatsAvailable=5)
     headers = user_headers()
 
     response = client.post(
@@ -435,7 +425,7 @@ def test_booking_rejects_a_seat_count_that_does_not_match(
         headers=headers,
         json={
             "tickets": 2,
-            "metadata": {"template": "concert", "seats": ["FLOOR-1"]},
+            "metadata": {"template": "theatre", "seats": ["B4"]},
         },
     )
 
@@ -465,7 +455,7 @@ def test_booking_rejects_an_invalid_seat_label(
 def test_booking_rejects_duplicate_seats(
     client, admin_headers, user_headers, create_event
 ):
-    event = create_event(admin_headers(), seatsAvailable=5)
+    event = create_event(admin_headers(), category="theatre", seatsAvailable=5)
     headers = user_headers()
 
     response = client.post(
@@ -473,7 +463,7 @@ def test_booking_rejects_duplicate_seats(
         headers=headers,
         json={
             "tickets": 2,
-            "metadata": {"template": "concert", "seats": ["FLOOR-1", "FLOOR-1"]},
+            "metadata": {"template": "theatre", "seats": ["B4", "B4"]},
         },
     )
 
@@ -495,3 +485,466 @@ def test_booking_metadata_must_be_an_object(
 
     assert_error(response, 400, "VALIDATION_ERROR")
     assert seats_for(client, headers, event["id"]) == 5
+
+
+def test_booking_rejects_an_already_booked_seat(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="theatre", seatsAvailable=5)
+    first = user_headers(email="one@example.com", name="One")
+    second = user_headers(email="two@example.com", name="Two")
+    metadata = {"template": "theatre", "seats": ["B4"]}
+
+    assert (
+        client.post(
+            f"/api/events/{event['id']}/book",
+            headers=first,
+            json={"tickets": 1, "metadata": metadata},
+        ).status_code
+        == 201
+    )
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=second,
+        json={"tickets": 1, "metadata": metadata},
+    )
+
+    assert_error(response, 400, "SEAT_ALREADY_BOOKED")
+    assert seats_for(client, first, event["id"]) == 4
+
+
+def test_availability_lists_sold_seats_and_release_after_cancel(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="theatre", seatsAvailable=5)
+    headers = user_headers()
+
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={
+            "tickets": 2,
+            "metadata": {"template": "theatre", "seats": ["B4", "B5"]},
+        },
+    ).json()
+
+    availability = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+    assert availability["template"] == "theatre"
+    assert availability["seatsAvailable"] == 3
+    assert availability["soldSeats"] == ["B4", "B5"]
+
+    client.post(f"/api/bookings/{booking['id']}/cancel", headers=headers)
+
+    after = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+    assert after["seatsAvailable"] == 5
+    assert after["soldSeats"] == []
+
+    rebooked = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={
+            "tickets": 2,
+            "metadata": {"template": "theatre", "seats": ["B4", "B5"]},
+        },
+    )
+    assert rebooked.status_code == 201, rebooked.text
+
+
+def test_availability_reports_concert_zones(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="concert", seatsAvailable=100)
+    headers = user_headers()
+
+    client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={
+            "tickets": 2,
+            "metadata": {
+                "template": "concert",
+                "zone": "fan_pit",
+                "standingOnly": True,
+            },
+        },
+    )
+
+    availability = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+
+    zones = {zone["id"]: zone for zone in availability["zones"]}
+    assert zones["fan_pit"]["capacity"] == 20
+    assert zones["fan_pit"]["remaining"] == 18
+    assert "Standing Only" in zones["fan_pit"]["tags"]
+
+
+def test_concert_requires_a_standing_acknowledgement(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="concert", seatsAvailable=20)
+    headers = user_headers()
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 2, "metadata": {"template": "concert", "zone": "fan_pit"}},
+    )
+
+    assert_error(response, 400, "STANDING_ACK_REQUIRED")
+    assert seats_for(client, headers, event["id"]) == 20
+
+
+def test_concert_rejects_a_full_zone(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="concert", seatsAvailable=40)
+    headers = user_headers()
+    metadata = {
+        "template": "concert",
+        "zone": "vip_lounge",
+        "standingOnly": True,
+    }
+
+    assert (
+        client.post(
+            f"/api/events/{event['id']}/book",
+            headers=headers,
+            json={"tickets": 20, "metadata": metadata},
+        ).status_code
+        == 201
+    )
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 1, "metadata": metadata},
+    )
+
+    assert_error(response, 400, "ZONE_CAPACITY_EXCEEDED")
+
+
+def test_cancelling_a_booking_releases_concert_zone_capacity(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="concert", seatsAvailable=40)
+    headers = user_headers()
+    metadata = {
+        "template": "concert",
+        "zone": "vip_lounge",
+        "standingOnly": True,
+    }
+
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 20, "metadata": metadata},
+    ).json()
+
+    before = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+    zones = {zone["id"]: zone for zone in before["zones"]}
+    assert zones["vip_lounge"]["remaining"] == 0
+
+    client.post(f"/api/bookings/{booking['id']}/cancel", headers=headers)
+
+    after = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+    zones = {zone["id"]: zone for zone in after["zones"]}
+    assert zones["vip_lounge"]["remaining"] == 20
+
+
+@pytest.mark.parametrize(
+    ("metadata", "code"),
+    [
+        ({"template": "sports", "tier": "lower"}, "STAND_REQUIRED"),
+        ({"template": "sports", "stand": "north"}, "TIER_REQUIRED"),
+    ],
+)
+def test_sports_requires_a_stand_and_tier(
+    client, admin_headers, user_headers, create_event, metadata, code
+):
+    event = create_event(admin_headers(), category="sports", seatsAvailable=20)
+    headers = user_headers()
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 2, "metadata": metadata},
+    )
+
+    assert_error(response, 400, code)
+    assert seats_for(client, headers, event["id"]) == 20
+
+
+def test_sports_rejects_more_than_eight_tickets(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="sports", seatsAvailable=40)
+    headers = user_headers()
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={
+            "tickets": 9,
+            "metadata": {
+                "template": "sports",
+                "stand": "north",
+                "tier": "lower",
+            },
+        },
+    )
+
+    assert_error(response, 400, "TICKET_LIMIT_EXCEEDED")
+
+
+def test_availability_reports_stadium_stands(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="sports", seatsAvailable=100)
+    headers = user_headers()
+
+    client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={
+            "tickets": 2,
+            "metadata": {
+                "template": "sports",
+                "stand": "north",
+                "tier": "upper",
+            },
+        },
+    )
+
+    availability = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+    stands = {stand["id"]: stand for stand in availability["stands"]}
+    tiers = {tier["id"]: tier for tier in stands["north"]["tiers"]}
+    assert tiers["upper"]["remaining"] == 18
+    assert tiers["lower"]["remaining"] == 20
+
+
+def test_comedy_requires_even_tickets_for_front_row_tables(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="comedy", seatsAvailable=20)
+    headers = user_headers()
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={
+            "tickets": 3,
+            "metadata": {
+                "template": "comedy",
+                "seats": ["FRONT-1", "FRONT-2", "FRONT-3"],
+            },
+        },
+    )
+
+    assert_error(response, 400, "FRONT_ROW_EVEN_REQUIRED")
+    assert seats_for(client, headers, event["id"]) == 20
+
+
+def test_comedy_rejects_more_than_six_tickets(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="comedy", seatsAvailable=20)
+    headers = user_headers()
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={
+            "tickets": 7,
+            "metadata": {
+                "template": "comedy",
+                "seats": [f"STD-{index}" for index in range(1, 8)],
+            },
+        },
+    )
+
+    assert_error(response, 400, "TICKET_LIMIT_EXCEEDED")
+
+
+def test_festival_requires_a_time_slot(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="festival", seatsAvailable=30)
+    headers = user_headers()
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 2, "metadata": {"template": "festival"}},
+    )
+
+    assert_error(response, 400, "TIME_SLOT_REQUIRED")
+
+
+def test_festival_rejects_a_full_slot(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="festival", seatsAvailable=40)
+    headers = user_headers()
+    metadata = {"template": "festival", "timeSlot": "eventing"}
+    # Normalise to the real slot id in a second request; the first asserts a typo.
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 1, "metadata": metadata},
+    )
+    assert_error(response, 400, "INVALID_TIME_SLOT")
+
+    metadata = {"template": "festival", "timeSlot": "morning"}
+    assert (
+        client.post(
+            f"/api/events/{event['id']}/book",
+            headers=headers,
+            json={"tickets": 20, "metadata": metadata},
+        ).status_code
+        == 201
+    )
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 1, "metadata": metadata},
+    )
+
+    assert_error(response, 400, "TIME_SLOT_CAPACITY_EXCEEDED")
+
+
+def test_availability_reports_time_slots(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="festival", seatsAvailable=50)
+    headers = user_headers()
+    client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 2, "metadata": {"template": "festival", "timeSlot": "evening"}},
+    )
+
+    availability = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+    slots = {slot["id"]: slot for slot in availability["timeSlots"]}
+    assert slots["evening"]["remaining"] == 18
+    assert slots["morning"]["remaining"] == 20
+    assert slots["morning"]["started"] is False
+
+
+def test_cancelling_a_booking_releases_a_time_slot(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(admin_headers(), category="festival", seatsAvailable=40)
+    headers = user_headers()
+    metadata = {"template": "festival", "timeSlot": "evening"}
+
+    booking = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 20, "metadata": metadata},
+    ).json()
+
+    client.post(f"/api/bookings/{booking['id']}/cancel", headers=headers)
+
+    availability = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+    slots = {slot["id"]: slot for slot in availability["timeSlots"]}
+    assert slots["evening"]["remaining"] == 20
+
+
+def test_conference_requires_a_pass_and_attendee(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(
+        admin_headers(), category="conference", seatsAvailable=30
+    )
+    headers = user_headers()
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 1, "metadata": {"template": "conference"}},
+    )
+
+    assert_error(response, 400, "PASS_TYPE_REQUIRED")
+
+
+def test_conference_accepts_a_full_pass_payload(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(
+        admin_headers(), category="conference", seatsAvailable=30
+    )
+    headers = user_headers()
+    metadata = {
+        "template": "conference",
+        "passType": "student",
+        "attendeeName": "Ada Lovelace",
+        "organization": "Analytical Engines",
+    }
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={"tickets": 1, "metadata": metadata},
+    )
+
+    assert response.status_code == 201, response.text
+    assert response.json()["metadata"] == metadata
+
+
+def test_availability_reports_conference_pass_types(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(
+        admin_headers(), category="conference", seatsAvailable=30
+    )
+    headers = user_headers()
+
+    availability = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+
+    assert availability["template"] == "conference"
+    assert [pass_type["id"] for pass_type in availability["passTypes"]] == [
+        "general",
+        "keynote",
+        "student",
+    ]
+
+
+def test_search_filters_by_price_range(
+    client, admin_headers, user_headers, create_event
+):
+    admin = admin_headers()
+    cheap = create_event(
+        admin, code="EVT-CHEAP", name="Cheap Show", ticketPrice=25
+    )
+    create_event(admin, code="EVT-RICH", name="Pricy Show", ticketPrice=150)
+    headers = user_headers()
+
+    response = client.get(
+        "/api/events/search",
+        headers=headers,
+        params={"minPrice": 20, "maxPrice": 60},
+    )
+
+    assert response.status_code == 200
+    codes = [event["code"] for event in response.json()]
+    assert cheap["code"] in codes
+    assert "EVT-RICH" not in codes

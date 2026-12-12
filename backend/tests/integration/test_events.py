@@ -32,6 +32,26 @@ def test_admin_can_create_event(client, admin_headers):
     assert "id" in event and "createdAt" in event and "updatedAt" in event
 
 
+@pytest.mark.parametrize("category", ["comedy", "festival", "exhibition"])
+def test_admin_can_create_every_new_category(client, admin_headers, category):
+    response = client.post(
+        "/api/events",
+        headers=admin_headers(),
+        json={
+            "code": f"EVT-{category.upper()}",
+            "name": f"{category.title()} Night",
+            "venue": "Grand Arena",
+            "category": category,
+            "dateTime": (TEST_NOW + timedelta(days=7)).isoformat(),
+            "ticketPrice": 40,
+            "seatsAvailable": 80,
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    assert response.json()["category"] == category
+
+
 @pytest.mark.parametrize(
     "overrides",
     [

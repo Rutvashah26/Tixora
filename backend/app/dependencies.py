@@ -15,6 +15,7 @@ from app.repositories.events import EventRepository
 from app.repositories.users import UserRepository
 from app.security import PasswordHasher, TokenIssuer
 from app.services.auth import AuthService
+from app.services.availability import AvailabilityService
 from app.services.bookings import BookingService
 from app.services.events import EventService
 
@@ -71,6 +72,13 @@ def get_booking_service(
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> BookingService:
     return BookingService(BookingRepository(db), EventRepository(db), clock)
+
+
+def get_availability_service(
+    db: Annotated[Session, Depends(get_db)],
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> AvailabilityService:
+    return AvailabilityService(EventRepository(db), BookingRepository(db), clock)
 
 
 def get_current_user(
