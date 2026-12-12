@@ -35,8 +35,8 @@ the React SPA mirrors those rules in the UI.
 | Auth | Register, log in, JWT bearer auth, role-based access (`user` / `admin`), bcrypt password hashing |
 | Events | Admin create / update / delete, unique event codes, upcoming list sorted by date, add seats |
 | Search | One name-or-venue query (partial, case-insensitive) that refreshes live as you type, plus category, date range (past dates blocked) and min/max price |
-| Booking | Type any ticket count (or use − / +), live total, low-seat warning under 20 seats, atomic seat decrement, price snapshot at booking time |
-| My bookings | Newest-first list with event summary, status and cancellation |
+| Booking | Type any ticket count (or use − / +), live total, low-seat warning under 20 seats, optional category seat selection stored as metadata, atomic seat decrement, price snapshot at booking time |
+| My bookings | Newest-first list with event summary, selected seat chips (or general admission), status and cancellation |
 | Cancellation | Owner only, before the event starts, exactly once, seats restored |
 | UX | Dark glassmorphism theme with an atmospheric hero, category tabs, responsive mobile-first layout, loading skeletons, toasts, inline validation, empty/error states, accessible dialogs |
 
@@ -53,6 +53,7 @@ backend/
     models.py       SQLAlchemy models
     schemas.py      Pydantic request/response models (camelCase JSON)
     errors.py       Typed domain errors mapped to HTTP in one place
+    booking_templates.py Category seat templates + metadata validation
     security.py     bcrypt hashing and JWT issue/verify
     clock.py        Injected clock (SystemClock / FrozenClock) for date rules
     dependencies.py FastAPI dependency wiring + auth/role guards
@@ -169,7 +170,7 @@ Override with `VITE_API_URL` if needed. The backend's CORS origin list is contro
 | GET | `/api/bookings/me` | Token | 200 | 401 |
 | POST | `/api/bookings/:id/cancel` | Token | 200 | 403, 404, 409 |
 
-Example — book two tickets:
+Example — book two tickets (the original payload still works):
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/events/<event-id>/book \
@@ -177,6 +178,31 @@ curl -X POST http://127.0.0.1:8000/api/events/<event-id>/book \
   -H "Content-Type: application/json" \
   -d '{"tickets": 2}'
 ```
+
+Optional category seat metadata — `template` must match the event category and `seats`, when
+supplied, must contain exactly one unique label per ticket:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/events/<event-id>/book \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tickets": 2,
+    "metadata": { "template": "theatre", "seats": ["B4", "B5"] }
+  }'
+```
+
+The booking response (and `/api/bookings/me`) echoes the stored `metadata`, or `null` when the
+request omitted it. Seat labels follow four templates:
+
+| Category | Title | Labels | Examples |
+|----------|-------|--------|----------|
+| Theatre | Theatre seating | Rows A–F, seats 1–12 | `B4`, `F5` |
+| Concert | Concert zones | Floor/Balcony, seats 1–30 | `FLOOR-12`, `BALCONY-3` |
+| Sports | Stadium stands | North/South/East/West, seats 1–20 | `NORTH-7`, `WEST-20` |
+| Conference | Conference tables | Tables T1–T6, chairs 1–10 | `T3-2`, `T6-10` |
+
+`totalPrice` is always `ticketPrice × tickets`; metadata never changes pricing.
 
 ---
 
@@ -191,11 +217,11 @@ Captured from the running SPA against the seeded PostgreSQL database
 
 | Booking modal | After booking |
 |---------------|---------------|
-| <img src="docs/screenshots/03-booking-modal.png" alt="Booking modal with ticket counter and live total" width="420"> | <img src="docs/screenshots/04-home-after-booking.png" alt="Event seats reduced and success toast" width="420"> |
+| <img src="docs/screenshots/03-booking-modal.png" alt="Booking modal with category seat map, ticket counter and live total" width="420"> | <img src="docs/screenshots/04-home-after-booking.png" alt="Event seats reduced and success toast" width="420"> |
 
 | My bookings | Admin panel |
 |-------------|-------------|
-| <img src="docs/screenshots/05-my-bookings.png" alt="My bookings list" width="420"> | <img src="docs/screenshots/06-admin.png" alt="Admin event management table" width="420"> |
+| <img src="docs/screenshots/05-my-bookings.png" alt="My bookings list with selected seat chips" width="420"> | <img src="docs/screenshots/06-admin.png" alt="Admin event management table" width="420"> |
 
 | Combined name-or-venue search |
 |-------------------------------|
@@ -228,6 +254,7 @@ Captured from the running SPA against the seeded PostgreSQL database
 | BR-9 | Cancel only before the event starts | Injected clock comparison; 409 after start |
 | BR-10/11 | Cancel sets status, restores seats once | Row lock + status guard; double cancel is 409 |
 | BR-12 | Admin-only management | `require_admin` dependency; 403 for normal users |
+| BR-13 | Optional category seat metadata | Nullable JSON `booking_metadata`; template/category, seat count and label validation before seat deduction; 400 with a specific code on failure |
 
 Decisions for the PRD's ambiguities:
 
@@ -244,6 +271,10 @@ Decisions for the PRD's ambiguities:
   browser's local time zone.
 - **Event starting exactly now:** treated as started (`dateTime <= now`).
 - **Sold-out events:** still listed, but the Book button is disabled with a clear "Sold out" label.
+- **Booking metadata:** optional for backward compatibility. When present, the template must match
+  the event category; `seats` is optional but, if supplied, must contain exactly one unique,
+  template-valid label per ticket. Validation runs before any seat is deducted, so rejected
+  requests never mutate inventory.
 - **Clock:** services receive a `Clock`; tests use a `FrozenClock`, so date rules never flake.
 
 ---
@@ -271,8 +302,9 @@ Coverage areas:
   null, missing), exact sell-out, over-capacity, past events, double cancel, cancelling another
   user's booking, price edits after booking, duplicate codes on create/update, and concurrent
   bookings for the last seat.
-- **Frontend:** disabled Book states, ticket chooser limits and live total, conditional Cancel
-  button, admin-only navigation, date/availability helpers, and debounced search-as-you-type.
+- **Frontend:** disabled Book states, category seat templates and selected-seat metadata, ticket
+  chooser limits and live total, conditional Cancel button, admin-only navigation,
+  date/availability helpers, and debounced search-as-you-type.
 
 <!-- TEST-REPORT -->
 
@@ -282,10 +314,10 @@ Last verified run: **2026-12-12** · Python 3.14 · Node 24 · PostgreSQL 19.
 
 | Suite | Tests | Result |
 |-------|-------|--------|
-| Backend unit (services + fake repositories) | 31 | ✅ 31 passed |
-| Backend integration (FastAPI + real PostgreSQL) | 85 | ✅ 85 passed |
-| Frontend (Vitest + React Testing Library) | 33 | ✅ 33 passed |
-| **Total** | **149** | **✅ all green** |
+| Backend unit (services + fake repositories) | 45 | ✅ 45 passed |
+| Backend integration (FastAPI + real PostgreSQL) | 96 | ✅ 96 passed |
+| Frontend (Vitest + React Testing Library) | 45 | ✅ 45 passed |
+| **Total** | **186** | **✅ all green** |
 
 ```
 tests/integration/test_auth.py ............ 16
