@@ -35,10 +35,10 @@ the React SPA mirrors those rules in the UI.
 | Auth | Register, log in, JWT bearer auth, role-based access (`user` / `admin`), bcrypt password hashing |
 | Events | Admin create / update / delete, unique event codes, upcoming list sorted by date, add seats |
 | Search | One name-or-venue query (partial, case-insensitive) that refreshes live as you type, plus category, date range (past dates blocked) and min/max price |
-| Booking | Type any ticket count (or use − / +), live total, low-seat warning under 20 seats, optional category seat selection stored as metadata, atomic seat decrement, price snapshot at booking time |
-| My bookings | Newest-first list with event summary, selected seat chips (or general admission), status and cancellation |
-| Cancellation | Owner only, before the event starts, exactly once, seats restored |
-| UX | Dark glassmorphism theme with an atmospheric hero, category tabs, responsive mobile-first layout, loading skeletons, toasts, inline validation, empty/error states, accessible dialogs |
+| Booking | Live availability per category: theatre/comedy seat maps, concert zones, sports stands + tiers, festival/exhibition time slots, conference passes, plus quantity-only fallback, live total, low-seat warning, atomic seat decrement, price snapshot |
+| My bookings | Newest-first list with event summary, seat/zone/stand/slot/pass metadata badges, status and cancellation |
+| Cancellation | Owner only, before the event starts, exactly once, seats and category capacity restored |
+| UX | Dark glassmorphism theme with a seven-link category navbar, atmospheric hero, responsive mobile-first layout, loading skeletons, toasts, inline validation, empty/error states, accessible dialogs |
 
 ---
 
@@ -48,12 +48,12 @@ the React SPA mirrors those rules in the UI.
 backend/
   app/
     routers/        HTTP layer: parse request, call service, shape response
-    services/       Business rules (AuthService, EventService, BookingService)
+    services/       Business rules (AuthService, EventService, BookingService, AvailabilityService)
     repositories/   All SQLAlchemy access behind Protocols (dependency inversion)
     models.py       SQLAlchemy models
     schemas.py      Pydantic request/response models (camelCase JSON)
     errors.py       Typed domain errors mapped to HTTP in one place
-    booking_templates.py Category seat templates + metadata validation
+    booking_templates.py Category layouts, zones/stands/slots/passes, metadata and availability
     security.py     bcrypt hashing and JWT issue/verify
     clock.py        Injected clock (SystemClock / FrozenClock) for date rules
     dependencies.py FastAPI dependency wiring + auth/role guards
@@ -62,11 +62,12 @@ backend/
   tests/integration/ Endpoint tests against a real PostgreSQL test DB
 
 frontend/
-  src/api/          Fetch client and shared types
+  src/api/          Fetch client and shared types (including availability)
   src/context/      Auth and toast providers
-  src/components/   Layout, guards, event card, booking modal, search, dialogs
+  src/components/   Layout, guards, event card, search, dialogs and booking modal orchestrator
+  src/components/booking/ Seat map, zone/stand, time slot and standard booking templates
   src/pages/        Login, Register, Home, My bookings, Admin
-  src/lib/          Formatting and availability helpers
+  src/lib/          Formatting, seat layouts, metadata labels and availability helpers
 ```
 
 Request flow: **router → service → repository → PostgreSQL**. Services never import FastAPI;
@@ -125,7 +126,7 @@ uvicorn app.main:app --reload
 - API: <http://127.0.0.1:8000>
 - Interactive docs: <http://127.0.0.1:8000/docs>
 - Seeded admin: `admin@example.com` / `AdminPass123!` (from `.env`)
-- Seeded demo events: four upcoming events across all categories
+- Seeded demo events: 15 upcoming events across all seven categories
 
 ### 3. Frontend
 
@@ -166,6 +167,7 @@ Override with `VITE_API_URL` if needed. The backend's CORS origin list is contro
 | PUT | `/api/events/:id` | Admin | 200 | 400, 403, 404, 409 |
 | DELETE | `/api/events/:id` | Admin | 204 | 403, 404, 409 |
 | POST | `/api/events/:id/book` | Token | 201 | 400, 404, 409 |
+| GET | `/api/events/:id/availability` | Token | 200 | 401, 404 |
 | POST | `/api/events/:id/add-seats` | Admin | 200 | 400, 403, 404 |
 | GET | `/api/bookings/me` | Token | 200 | 401 |
 | POST | `/api/bookings/:id/cancel` | Token | 200 | 403, 404, 409 |
@@ -179,8 +181,8 @@ curl -X POST http://127.0.0.1:8000/api/events/<event-id>/book \
   -d '{"tickets": 2}'
 ```
 
-Optional category seat metadata — `template` must match the event category and `seats`, when
-supplied, must contain exactly one unique label per ticket:
+Optional category metadata — `template` must match the event category. Omitting `metadata` keeps the
+original quantity-only behaviour for every category, which is what old clients still send.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/events/<event-id>/book \
@@ -193,16 +195,32 @@ curl -X POST http://127.0.0.1:8000/api/events/<event-id>/book \
 ```
 
 The booking response (and `/api/bookings/me`) echoes the stored `metadata`, or `null` when the
-request omitted it. Seat labels follow four templates:
+request omitted it. `GET /api/events/:id/availability` powers the modal and returns live
+`soldSeats`, `zones`, `stands` (with nested `tiers`), `timeSlots` and `passTypes` for the event's
+template. Availability counts confirmed bookings only, so cancelling immediately frees inventory.
 
-| Category | Title | Labels | Examples |
-|----------|-------|--------|----------|
-| Theatre | Theatre seating | Rows A–F, seats 1–12 | `B4`, `F5` |
-| Concert | Concert zones | Floor/Balcony, seats 1–30 | `FLOOR-12`, `BALCONY-3` |
-| Sports | Stadium stands | North/South/East/West, seats 1–20 | `NORTH-7`, `WEST-20` |
-| Conference | Conference tables | Tables T1–T6, chairs 1–10 | `T3-2`, `T6-10` |
+| Category | Template | Selection | Limits |
+|----------|----------|-----------|--------|
+| Theatre | `theatre` | Orchestra A–C (12), Grand Circle D–F (14), Royal Balcony G–H (10) | 10 tickets; one unique seat per ticket |
+| Comedy | `comedy` | Front-Row Tables `FRONT-1..8`, Standard Rows `STD-1..24` | 6 tickets; front-row tables need 2 or 4 |
+| Concert | `concert` | `zone`: `fan_pit`, `ga_floor`, `vip_lounge`, `seated_balcony` | One zone per booking; Fan Pit needs `standingOnly: true` |
+| Sports | `sports` | `stand` (north/south/east/west) + `tier` (lower/upper) | 8 tickets; tier capacity 20 |
+| Festival | `festival` | `timeSlot`: `morning`, `afternoon`, `evening`, `all-day` | Slot capacity 20 (all-day 30); started slots rejected |
+| Exhibition | `exhibition` | Same `timeSlot` contract as festivals | Same slot rules |
+| Conference | `conference` | `passType` (`general`, `keynote`, `student`) + `attendeeName` | 20 tickets; `organization` optional |
+| Anything else | the category value | Quantity stepper + optional `note` | Falls back to the plain quantity flow |
 
-`totalPrice` is always `ticketPrice × tickets`; metadata never changes pricing.
+Example payloads:
+
+```json
+{"tickets": 2, "metadata": {"template": "concert", "zone": "fan_pit", "standingOnly": true}}
+{"tickets": 2, "metadata": {"template": "sports", "stand": "north", "tier": "upper"}}
+{"tickets": 2, "metadata": {"template": "festival", "timeSlot": "evening"}}
+{"tickets": 1, "metadata": {"template": "conference", "passType": "student", "attendeeName": "Ada Lovelace"}}
+```
+
+Metadata validation happens before seats are deducted, so rejected requests never change
+inventory. `totalPrice` is always `ticketPrice × tickets`; metadata never changes pricing.
 
 ---
 
@@ -221,7 +239,7 @@ Captured from the running SPA against the seeded PostgreSQL database
 
 | My bookings | Admin panel |
 |-------------|-------------|
-| <img src="docs/screenshots/05-my-bookings.png" alt="My bookings list with selected seat chips" width="420"> | <img src="docs/screenshots/06-admin.png" alt="Admin event management table" width="420"> |
+| <img src="docs/screenshots/05-my-bookings.png" alt="My bookings list with seat, zone, stand, slot and pass metadata badges" width="420"> | <img src="docs/screenshots/06-admin.png" alt="Admin event management table" width="420"> |
 
 | Combined name-or-venue search |
 |-------------------------------|
@@ -254,7 +272,8 @@ Captured from the running SPA against the seeded PostgreSQL database
 | BR-9 | Cancel only before the event starts | Injected clock comparison; 409 after start |
 | BR-10/11 | Cancel sets status, restores seats once | Row lock + status guard; double cancel is 409 |
 | BR-12 | Admin-only management | `require_admin` dependency; 403 for normal users |
-| BR-13 | Optional category seat metadata | Nullable JSON `booking_metadata`; template/category, seat count and label validation before seat deduction; 400 with a specific code on failure |
+| BR-13 | Optional category booking metadata | Nullable JSON `booking_metadata`; template/category, seat/zone/stand/tier/slot/pass validation before seat deduction; 400 with a specific code on failure |
+| BR-14 | Live availability | `GET /api/events/:id/availability` reports sold seats, zone/stand/tier/slot remaining capacity and whether a slot has started |
 
 Decisions for the PRD's ambiguities:
 
@@ -272,9 +291,9 @@ Decisions for the PRD's ambiguities:
 - **Event starting exactly now:** treated as started (`dateTime <= now`).
 - **Sold-out events:** still listed, but the Book button is disabled with a clear "Sold out" label.
 - **Booking metadata:** optional for backward compatibility. When present, the template must match
-  the event category; `seats` is optional but, if supplied, must contain exactly one unique,
-  template-valid label per ticket. Validation runs before any seat is deducted, so rejected
-  requests never mutate inventory.
+  the event category and the category-specific rules apply (unique seat per ticket, stand + tier,
+  zone capacity, valid unstarted slot, conference pass + attendee). Validation runs before any seat
+  is deducted, so rejected requests never mutate inventory.
 - **Clock:** services receive a `Clock`; tests use a `FrozenClock`, so date rules never flake.
 
 ---
@@ -297,14 +316,16 @@ before every test. They are not mocked with in-memory storage.
 Coverage areas:
 
 - **Unit:** AuthService, EventService, BookingService with fake repositories and a frozen clock —
-  every BR-1 … BR-11 rule.
+  every BR-1 … BR-14 rule, including category ticket caps, seat double-booking, zone/stand/slot
+  capacity and cancellation release.
 - **Integration:** every endpoint, auth/role failures, validation edge cases (0, -1, 1.5, `"2"`,
   null, missing), exact sell-out, over-capacity, past events, double cancel, cancelling another
-  user's booking, price edits after booking, duplicate codes on create/update, and concurrent
-  bookings for the last seat.
-- **Frontend:** disabled Book states, category seat templates and selected-seat metadata, ticket
-  chooser limits and live total, conditional Cancel button, admin-only navigation,
-  date/availability helpers, and debounced search-as-you-type.
+  user's booking, price edits after booking, duplicate codes on create/update, live availability,
+  and concurrent bookings for the last seat.
+- **Frontend:** disabled Book states, availability loading/retry, all four booking templates,
+  theatre/comedy seat maps, concert standing acknowledgement, sports stand/tier, time slots,
+  conference passes, metadata badges, admin-only navigation, date/availability helpers, and
+  debounced search-as-you-type.
 
 <!-- TEST-REPORT -->
 
@@ -314,32 +335,34 @@ Last verified run: **2026-12-12** · Python 3.14 · Node 24 · PostgreSQL 19.
 
 | Suite | Tests | Result |
 |-------|-------|--------|
-| Backend unit (services + fake repositories) | 45 | ✅ 45 passed |
-| Backend integration (FastAPI + real PostgreSQL) | 96 | ✅ 96 passed |
-| Frontend (Vitest + React Testing Library) | 45 | ✅ 45 passed |
-| **Total** | **186** | **✅ all green** |
+| Backend unit (services + fake repositories) | 71 | ✅ 71 passed |
+| Backend integration (FastAPI + real PostgreSQL) | 116 | ✅ 116 passed |
+| Frontend (Vitest + React Testing Library) | 57 | ✅ 57 passed |
+| **Total** | **244** | **✅ all green** |
 
 ```
 tests/integration/test_auth.py ............ 16
-tests/integration/test_bookings.py ......... 23
-tests/integration/test_events.py ........... 46
+tests/integration/test_bookings.py ......... 51
+tests/integration/test_events.py ........... 49
 tests/unit/test_auth_service.py ............. 7
-tests/unit/test_booking_service.py ......... 13
+tests/unit/test_booking_service.py ......... 53
 tests/unit/test_event_service.py ........... 11
 ```
 
-Backend statement coverage (`pytest --cov=app`): **91% across all of `app/`** (95% when the
-one-off CLI seed script is excluded), with the business-rule services at **95%**:
+Backend statement coverage (`pytest --cov=app`): **93% across all of `app/`** (96% when the
+one-off CLI seed script is excluded), with the business-rule services at **93–98%**:
 
 | Module | Coverage |
 |--------|----------|
 | `app/services/auth.py` | 93% |
+| `app/services/availability.py` | 94% |
 | `app/services/events.py` | 95% |
 | `app/services/bookings.py` | 98% |
+| `app/booking_templates.py` | 97% |
 | `app/repositories/events.py` | 100% |
 | `app/repositories/users.py` | 100% |
 | `app/security.py` | 100% |
-| **All of `app/`** | **91%** |
+| **All of `app/`** | **93%** |
 
 The integration suite includes a threaded test that fires two simultaneous bookings for the last
 seat and asserts exactly one succeeds (`confirmed`) and the other gets `INSUFFICIENT_SEATS`.
@@ -348,11 +371,13 @@ seat and asserts exactly one succeeds (`confirmed`) and the other gets `INSUFFIC
 
 1. Register a user, confirm you land on the events grid.
 2. Search by name or venue, narrow by category and date range, then reset.
-3. Book 2 tickets; verify seats left drop by 2 and the total matches price × tickets.
-4. Change the event price as admin; verify your booking total is unchanged.
-5. Cancel the booking; verify seats return and the button disappears.
-6. Sign in as the seeded admin; create, edit, add seats to and delete an event.
-7. Try a user-only action in the UI/API and confirm it is blocked.
+3. Book 2 tickets from a plain event; verify seats left drop by 2 and the total matches price × tickets.
+4. Open a theatre/comedy event, pick specific seats, and verify sold seats are disabled and released after cancellation.
+5. Try a concert Fan Pit (standing acknowledgement), sports stand/tier, festival time slot and conference pass; verify each modal and its server-side constraints.
+6. Change the event price as admin; verify your booking total is unchanged.
+7. Cancel a booking; verify seats/zones/slots return and the button disappears.
+8. Sign in as the seeded admin; create, edit, add seats to and delete an event.
+9. Try a user-only action in the UI/API and confirm it is blocked.
 
 ---
 
