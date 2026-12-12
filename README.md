@@ -7,7 +7,7 @@ bookings. Admins manage events and seat inventory. The backend enforces every bu
 the React SPA mirrors those rules in the UI.
 
 - **Backend:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL · JWT · bcrypt
-- **Frontend:** React 19 · TypeScript · Vite · Tailwind CSS 4
+- **Frontend:** React 19 · TypeScript · Vite · Tailwind CSS 4 · lucide-react
 - **Backend tests:** pytest (unit + integration against a real PostgreSQL test database)
 - **Frontend tests:** Vitest + React Testing Library
 
@@ -34,11 +34,11 @@ the React SPA mirrors those rules in the UI.
 |------|------------|
 | Auth | Register, log in, JWT bearer auth, role-based access (`user` / `admin`), bcrypt password hashing |
 | Events | Admin create / update / delete, unique event codes, upcoming list sorted by date, add seats |
-| Search | One name-or-venue query (partial, case-insensitive), plus category, date range (past dates blocked) and min/max price |
+| Search | One name-or-venue query (partial, case-insensitive) that refreshes live as you type, plus category, date range (past dates blocked) and min/max price |
 | Booking | Type any ticket count (or use − / +), live total, low-seat warning under 20 seats, atomic seat decrement, price snapshot at booking time |
 | My bookings | Newest-first list with event summary, status and cancellation |
 | Cancellation | Owner only, before the event starts, exactly once, seats restored |
-| UX | Responsive mobile-first layout, loading skeletons, toasts, inline validation, empty/error states, accessible dialogs |
+| UX | Dark glassmorphism theme with an atmospheric hero, category tabs, responsive mobile-first layout, loading skeletons, toasts, inline validation, empty/error states, accessible dialogs |
 
 ---
 
@@ -272,7 +272,7 @@ Coverage areas:
   user's booking, price edits after booking, duplicate codes on create/update, and concurrent
   bookings for the last seat.
 - **Frontend:** disabled Book states, ticket chooser limits and live total, conditional Cancel
-  button, admin-only navigation, date/availability helpers.
+  button, admin-only navigation, date/availability helpers, and debounced search-as-you-type.
 
 <!-- TEST-REPORT -->
 
@@ -284,8 +284,8 @@ Last verified run: **2026-12-12** · Python 3.14 · Node 24 · PostgreSQL 19.
 |-------|-------|--------|
 | Backend unit (services + fake repositories) | 31 | ✅ 31 passed |
 | Backend integration (FastAPI + real PostgreSQL) | 85 | ✅ 85 passed |
-| Frontend (Vitest + React Testing Library) | 32 | ✅ 32 passed |
-| **Total** | **148** | **✅ all green** |
+| Frontend (Vitest + React Testing Library) | 33 | ✅ 33 passed |
+| **Total** | **149** | **✅ all green** |
 
 ```
 tests/integration/test_auth.py ............ 16
