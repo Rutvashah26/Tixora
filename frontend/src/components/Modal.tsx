@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 
 interface ModalProps {
   open: boolean
@@ -32,13 +33,13 @@ export default function Modal({ open, title, onClose, children, footer }: ModalP
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="absolute inset-0 bg-[#051217]/75 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="tixora-glass-panel relative w-full max-w-md rounded-2xl p-5 shadow-2xl"
+        className="glass-panel relative w-full max-w-md p-5 shadow-2xl"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-lg font-semibold text-white">{title}</h2>
@@ -46,9 +47,9 @@ export default function Modal({ open, title, onClose, children, footer }: ModalP
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg px-2 py-1 text-[#9CC7C4] transition hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
           >
-            ✕
+            <X className="h-4 w-4" />
           </button>
         </div>
         <div className="space-y-4">{children}</div>

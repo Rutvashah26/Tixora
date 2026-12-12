@@ -1,61 +1,125 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom'
+import {
+  CalendarDays,
+  Drama,
+  LayoutGrid,
+  LogOut,
+  Music2,
+  Presentation,
+  Shield,
+  Ticket,
+  Trophy,
+} from 'lucide-react'
 import { Brand } from './Brand'
 import { useAuth } from '../context/AuthContext'
 
-const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-2 text-sm font-medium transition ${
-    isActive
-      ? 'border border-[#6CE7DD]/30 bg-[#6CE7DD]/15 text-[#FAFFB2]'
-      : 'text-[#C7E6E4] hover:bg-white/5 hover:text-white'
-  }`
+const categories = [
+  { label: 'All Events', value: '', icon: LayoutGrid },
+  { label: 'Concerts', value: 'concert', icon: Music2 },
+  { label: 'Sports', value: 'sports', icon: Trophy },
+  { label: 'Theatre', value: 'theatre', icon: Drama },
+  { label: 'Conferences', value: 'conference', icon: Presentation },
+]
+
+const tabBase =
+  'flex shrink-0 flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-medium transition'
 
 export default function Layout() {
   const { user, isAdmin, signOut } = useAuth()
+  const { pathname } = useLocation()
+  const [searchParams] = useSearchParams()
+  const currentCategory = searchParams.get('category') ?? ''
+
+  const onHome = pathname === '/'
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="tixora-glass-nav sticky top-0 z-40">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-ink/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2.5 sm:gap-4 sm:px-6">
           <Link
             to="/"
             aria-label="Tixora home"
-            className="mr-2 rounded-xl transition hover:opacity-90"
+            className="mr-1 shrink-0 rounded-2xl transition hover:opacity-90"
           >
             <Brand />
           </Link>
 
-          <nav aria-label="Main" className="flex flex-1 flex-wrap items-center gap-1">
-            <NavLink to="/" end className={navLinkClass}>
-              Events
-            </NavLink>
-            <NavLink to="/bookings" className={navLinkClass}>
+          <nav
+            aria-label="Main"
+            className="flex flex-1 items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {categories.map(({ label, value, icon: Icon }) => {
+              const active = onHome && currentCategory === value
+              return (
+                <Link
+                  key={label}
+                  to={value ? `/?category=${value}` : '/'}
+                  aria-current={active ? 'page' : undefined}
+                  className={`${tabBase} ${active ? 'bg-cyan-400/10 text-cyan-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'}`}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.8} />
+                  {label}
+                </Link>
+              )
+            })}
+
+            <span className="mx-1 h-8 w-px shrink-0 bg-white/10" aria-hidden="true" />
+
+            <NavLink
+              to="/bookings"
+              className={({ isActive }) =>
+                `${tabBase} ${isActive ? 'bg-cyan-400/10 text-cyan-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'}`
+              }
+            >
+              <Ticket className="h-4 w-4" strokeWidth={1.8} />
               My bookings
             </NavLink>
+
             {isAdmin && (
-              <NavLink to="/admin" className={navLinkClass}>
+              <NavLink
+                to="/admin"
+                className={({ isActive }) =>
+                  `${tabBase} ${isActive ? 'bg-cyan-400/10 text-cyan-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'}`
+                }
+              >
+                <Shield className="h-4 w-4" strokeWidth={1.8} />
                 Admin
               </NavLink>
             )}
           </nav>
 
-          {user && (
-            <div className="flex items-center gap-3">
-              <span className="hidden text-sm text-[#C7E6E4] sm:inline">
+          {user ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="hidden max-w-32 items-center gap-1.5 truncate rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 md:inline-flex">
+                <CalendarDays className="h-3.5 w-3.5 text-cyan-300" />
                 {user.name}
               </span>
               <button
                 type="button"
                 onClick={signOut}
-                className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-[#F2FCFB] transition hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-rose-400/50 hover:bg-rose-500/10 hover:text-rose-200"
               >
-                Sign out
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Sign out</span>
               </button>
+            </div>
+          ) : (
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                to="/login"
+                className="rounded-xl px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:text-white"
+              >
+                Log in
+              </Link>
+              <Link to="/register" className="btn-primary px-3 py-1.5 text-xs">
+                Register
+              </Link>
             </div>
           )}
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <main className="flex-1">
         <Outlet />
       </main>
     </div>

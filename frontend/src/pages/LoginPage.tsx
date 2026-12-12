@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { LogIn, ShieldCheck } from 'lucide-react'
 import { Field } from '../components/Field'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -43,49 +44,58 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="tixora-glass-panel mx-auto max-w-md rounded-2xl p-6 sm:p-7">
-      <h1 className="text-2xl font-bold text-white">Sign in</h1>
-      <p className="mt-1 text-sm text-[#C7E6E4]">
-        Book tickets and manage your bookings.
-      </p>
+    <div className="relative mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center px-4 py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-8 top-1/4 h-64 rounded-full bg-cyan-500/10 blur-3xl"
+      />
+      <div className="glass-panel relative p-6 sm:p-8">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300">
+          <ShieldCheck className="h-5 w-5" />
+        </span>
+        <h1 className="mt-4 text-2xl font-bold text-white">Welcome back</h1>
+        <p className="mt-1 text-sm text-slate-400">
+          Sign in to book tickets and manage your bookings.
+        </p>
 
-      <form onSubmit={submit} noValidate className="mt-6 space-y-4">
-        {errors.form && (
-          <div role="alert" className="rounded-xl border border-rose-400/45 bg-[#2A0E16]/90 px-3 py-2 text-sm text-rose-100">
-            {errors.form}
-          </div>
-        )}
-        <Field
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          error={errors.email}
-        />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={errors.password}
-        />
-        <button
-          type="submit"
-          disabled={submitting}
-          className="tixora-cta-btn w-full rounded-xl px-4 py-2.5 text-sm font-bold"
-        >
-          {submitting ? 'Signing in…' : 'Sign in'}
-        </button>
-      </form>
+        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+          {errors.form && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-100"
+            >
+              {errors.form}
+            </div>
+          )}
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={errors.email}
+          />
+          <Field
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={errors.password}
+          />
+          <button type="submit" disabled={submitting} className="btn-primary w-full">
+            <LogIn className="h-4 w-4" />
+            {submitting ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
 
-      <p className="mt-5 border-t border-white/10 pt-4 text-center text-sm text-[#C7E6E4]">
-        New here?{' '}
-        <Link to="/register" className="font-semibold text-[#6CE7DD] transition hover:text-[#FAFFB2]">
-          Create an account
-        </Link>
-      </p>
+        <p className="mt-5 text-center text-sm text-slate-400">
+          New here?{' '}
+          <Link to="/register" className="font-semibold text-cyan-300 hover:text-cyan-200">
+            Create an account
+          </Link>
+        </p>
+      </div>
     </div>
   )
 }

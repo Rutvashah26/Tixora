@@ -6,21 +6,21 @@ export function SkeletonGrid({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="tixora-glass-card h-56 animate-pulse rounded-2xl p-5"
+          className="glass-card h-60 animate-pulse overflow-hidden p-5"
         >
           <div className="flex items-center justify-between">
-            <div className="h-5 w-20 rounded-full bg-white/15" />
-            <div className="h-3 w-16 rounded bg-white/10" />
+            <div className="h-5 w-20 rounded-full bg-white/10" />
+            <div className="h-3 w-16 rounded bg-white/5" />
           </div>
-          <div className="mt-4 h-5 w-3/4 rounded bg-white/15" />
-          <div className="mt-2 h-3.5 w-1/2 rounded bg-white/10" />
-          <div className="mt-4 h-3.5 w-2/3 rounded bg-white/10" />
-          <div className="mt-6 flex items-end justify-between border-t border-dashed border-white/15 pt-4">
+          <div className="mt-5 h-5 w-3/4 rounded bg-white/10" />
+          <div className="mt-3 h-3.5 w-1/2 rounded bg-white/5" />
+          <div className="mt-2 h-3.5 w-2/3 rounded bg-white/5" />
+          <div className="mt-7 flex items-end justify-between border-t border-white/10 pt-4">
             <div className="space-y-2">
-              <div className="h-5 w-16 rounded bg-white/15" />
-              <div className="h-3 w-24 rounded bg-white/10" />
+              <div className="h-5 w-16 rounded bg-white/10" />
+              <div className="h-3 w-24 rounded bg-white/5" />
             </div>
-            <div className="h-9 w-24 rounded-xl bg-white/15" />
+            <div className="h-10 w-28 rounded-xl bg-white/10" />
           </div>
         </div>
       ))}
@@ -38,9 +38,12 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="tixora-glass-panel rounded-2xl border border-dashed border-white/25 px-6 py-16 text-center">
-      <p className="text-lg font-semibold text-white">{title}</p>
-      <p className="mx-auto mt-2 max-w-md text-sm text-[#C7E6E4]">{message}</p>
+    <div className="glass-panel border-dashed px-6 py-16 text-center">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-400/10 text-2xl">
+        🎭
+      </div>
+      <p className="mt-4 text-lg font-semibold text-white">{title}</p>
+      <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">{message}</p>
       {action && <div className="mt-5 flex justify-center">{action}</div>}
     </div>
   )
@@ -56,14 +59,14 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="flex flex-col gap-3 rounded-2xl border border-rose-400/45 bg-[#2A0E16]/90 px-4 py-3 text-sm text-rose-100 backdrop-blur sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100 sm:flex-row sm:items-center sm:justify-between"
     >
       <span>{message}</span>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="self-start rounded-xl border border-rose-300/40 px-3 py-1.5 font-medium transition hover:bg-rose-500/20"
+          className="self-start rounded-lg border border-rose-300/40 px-3 py-1.5 font-medium transition hover:bg-rose-500/20"
         >
           Try again
         </button>

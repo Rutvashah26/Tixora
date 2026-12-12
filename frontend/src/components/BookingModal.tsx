@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Minus, Plus, Ticket } from 'lucide-react'
 import Modal from './Modal'
 import { formatMoney } from '../lib/format'
 import type { EventItem } from '../api/types'
@@ -63,25 +64,22 @@ export default function BookingModal({
       onClose={onClose}
       footer={
         <>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-[#C7E6E4] transition hover:bg-white/15 hover:text-white"
-          >
+          <button type="button" onClick={onClose} className="btn-ghost">
             Cancel
           </button>
           <button
             type="button"
             disabled={submitting || max < 1 || !valid}
             onClick={() => onConfirm(parsed)}
-            className="tixora-cta-btn rounded-xl px-4 py-2 text-sm font-bold"
+            className="btn-primary"
           >
+            <Ticket className="h-4 w-4" />
             {submitting ? 'Booking…' : `Confirm · ${formatMoney(total)}`}
           </button>
         </>
       }
     >
-      <p className="text-sm text-[#C7E6E4]">
+      <p className="text-sm text-slate-400">
         {formatMoney(event.ticketPrice)} per ticket ·{' '}
         <span className={lowSeats ? 'font-semibold text-amber-300' : undefined}>
           {max} seats available
@@ -95,9 +93,9 @@ export default function BookingModal({
             aria-label="Remove one ticket"
             onClick={() => clampTo((valid ? parsed : 1) - 1)}
             disabled={!valid || parsed <= 1}
-            className="h-10 w-10 rounded-full border border-white/20 bg-white/10 text-lg font-bold text-white transition hover:bg-white/20 disabled:opacity-40"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-40"
           >
-            −
+            <Minus className="h-4 w-4" />
           </button>
           <label className="sr-only" htmlFor="ticket-count">
             Number of tickets
@@ -115,16 +113,16 @@ export default function BookingModal({
             onBlur={settle}
             aria-invalid={hint ? true : undefined}
             aria-describedby={hint ? 'ticket-count-hint' : undefined}
-            className="w-20 rounded-xl border border-white/15 bg-[#071820]/80 px-3 py-2 text-center text-lg font-semibold text-white [appearance:textfield] focus:border-[#6CE7DD] focus:ring-2 focus:ring-[#6CE7DD]/25 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="field-input w-24 py-2.5 text-center text-lg font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <button
             type="button"
             aria-label="Add one ticket"
             onClick={() => clampTo((valid ? parsed : 0) + 1)}
             disabled={valid ? parsed >= max : false}
-            className="h-10 w-10 rounded-full border border-white/20 bg-white/10 text-lg font-bold text-white transition hover:bg-white/20 disabled:opacity-40"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-40"
           >
-            +
+            <Plus className="h-4 w-4" />
           </button>
         </div>
         {hint && (
@@ -132,14 +130,14 @@ export default function BookingModal({
             {hint}
           </p>
         )}
-        <p className="mt-2 text-center text-xs text-[#9CC7C4]">
+        <p className="mt-2 text-center text-xs text-slate-500">
           Type any number, or use − / + to adjust.
         </p>
       </div>
 
-      <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#071820]/80 px-4 py-3 text-sm">
-        <span className="text-[#9CC7C4]">Live total</span>
-        <span className="text-lg font-bold tabular-nums text-[#FAFFB2]">{formatMoney(total)}</span>
+      <div className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-950/60 px-4 py-3 text-sm">
+        <span className="text-slate-400">Live total</span>
+        <span className="text-lg font-bold text-cyan-300">{formatMoney(total)}</span>
       </div>
     </Modal>
   )

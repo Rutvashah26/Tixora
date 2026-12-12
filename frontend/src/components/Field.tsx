@@ -13,16 +13,17 @@ export function Field({ label, error, hint, id, className = '', ...props }: Fiel
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={fieldId} className="block text-sm font-medium text-[#E2F2F1]">
+      <label
+        htmlFor={fieldId}
+        className="block text-xs font-semibold uppercase tracking-wide text-slate-400"
+      >
         {label}
       </label>
       <input
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`w-full rounded-xl border bg-[#071820]/80 px-3 py-2 text-sm text-white placeholder:text-[#7DA8A6] focus:border-[#6CE7DD] focus:ring-2 focus:ring-[#6CE7DD]/25 ${
-          error ? 'border-rose-400' : 'border-white/15'
-        } ${className}`}
+        className={`field-input ${error ? 'border-rose-400/70' : ''} ${className}`}
         {...props}
       />
       {error ? (
@@ -30,7 +31,7 @@ export function Field({ label, error, hint, id, className = '', ...props }: Fiel
           {error}
         </p>
       ) : hint ? (
-        <p id={`${fieldId}-hint`} className="text-xs text-[#9CC7C4]">
+        <p id={`${fieldId}-hint`} className="text-xs text-slate-500">
           {hint}
         </p>
       ) : null}
@@ -52,19 +53,20 @@ export function SelectField({ label, value, onChange, options, id, error }: Sele
   const fieldId = id ?? generatedId
   return (
     <div className="space-y-1.5">
-      <label htmlFor={fieldId} className="block text-sm font-medium text-[#E2F2F1]">
+      <label
+        htmlFor={fieldId}
+        className="block text-xs font-semibold uppercase tracking-wide text-slate-400"
+      >
         {label}
       </label>
       <select
         id={fieldId}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`w-full rounded-xl border bg-[#071820]/80 px-3 py-2 text-sm text-white focus:border-[#6CE7DD] focus:ring-2 focus:ring-[#6CE7DD]/25 ${
-          error ? 'border-rose-400' : 'border-white/15'
-        }`}
+        className={`field-input ${error ? 'border-rose-400/70' : ''}`}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value} value={option.value} className="bg-slate-900">
             {option.label}
           </option>
         ))}

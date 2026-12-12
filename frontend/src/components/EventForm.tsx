@@ -124,24 +124,16 @@ export default function EventForm({
       </div>
 
       {editing && (
-        <p className="text-xs text-[#9CC7C4]">
-          Use “Add seats” from the event list to increase inventory; existing seats are preserved.
+        <p className="text-xs text-slate-400">
+          Use “Seats” from the event list to increase inventory; existing seats are preserved.
         </p>
       )}
 
       <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-[#C7E6E4] transition hover:bg-white/15 hover:text-white"
-        >
+        <button type="button" onClick={onCancel} className="btn-ghost">
           Cancel
         </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="tixora-cta-btn rounded-xl px-4 py-2 text-sm font-bold"
-        >
+        <button type="submit" disabled={submitting} className="btn-primary">
           {submitting ? 'Saving…' : editing ? 'Save changes' : 'Create event'}
         </button>
       </div>

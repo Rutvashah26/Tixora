@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Sparkles, UserPlus } from 'lucide-react'
 import { Field } from '../components/Field'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -51,63 +52,72 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="tixora-glass-panel mx-auto max-w-md rounded-2xl p-6 sm:p-7">
-      <h1 className="text-2xl font-bold text-white">Create an account</h1>
-      <p className="mt-1 text-sm text-[#C7E6E4]">It takes less than a minute.</p>
+    <div className="relative mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center px-4 py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-8 top-1/4 h-64 rounded-full bg-teal-500/10 blur-3xl"
+      />
+      <div className="glass-panel relative p-6 sm:p-8">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300">
+          <Sparkles className="h-5 w-5" />
+        </span>
+        <h1 className="mt-4 text-2xl font-bold text-white">Create an account</h1>
+        <p className="mt-1 text-sm text-slate-400">It takes less than a minute.</p>
 
-      <form onSubmit={submit} noValidate className="mt-6 space-y-4">
-        {errors.form && (
-          <div role="alert" className="rounded-xl border border-rose-400/45 bg-[#2A0E16]/90 px-3 py-2 text-sm text-rose-100">
-            {errors.form}
-          </div>
-        )}
-        <Field
-          label="Full name"
-          autoComplete="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          error={errors.name}
-        />
-        <Field
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          error={errors.email}
-        />
-        <Field
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={errors.password}
-          hint="At least 8 characters"
-        />
-        <Field
-          label="Confirm password"
-          type="password"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(event) => setConfirm(event.target.value)}
-          error={errors.confirm}
-        />
-        <button
-          type="submit"
-          disabled={submitting}
-          className="tixora-cta-btn w-full rounded-xl px-4 py-2.5 text-sm font-bold"
-        >
-          {submitting ? 'Creating account…' : 'Create account'}
-        </button>
-      </form>
+        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+          {errors.form && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-100"
+            >
+              {errors.form}
+            </div>
+          )}
+          <Field
+            label="Full name"
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            error={errors.name}
+          />
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={errors.email}
+          />
+          <Field
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={errors.password}
+            hint="At least 8 characters"
+          />
+          <Field
+            label="Confirm password"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            error={errors.confirm}
+          />
+          <button type="submit" disabled={submitting} className="btn-primary w-full">
+            <UserPlus className="h-4 w-4" />
+            {submitting ? 'Creating account…' : 'Create account'}
+          </button>
+        </form>
 
-      <p className="mt-5 border-t border-white/10 pt-4 text-center text-sm text-[#C7E6E4]">
-        Already registered?{' '}
-        <Link to="/login" className="font-semibold text-[#6CE7DD] transition hover:text-[#FAFFB2]">
-          Sign in
-        </Link>
-      </p>
+        <p className="mt-5 text-center text-sm text-slate-400">
+          Already registered?{' '}
+          <Link to="/login" className="font-semibold text-cyan-300 hover:text-cyan-200">
+            Sign in
+          </Link>
+        </p>
+      </div>
     </div>
   )
 }

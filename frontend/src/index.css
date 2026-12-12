@@ -1,98 +1,107 @@
-/*
-  From Uiverse.io by uiverse-astronaut - https://uiverse.io/uiverse-astronaut/tall-vampirebat-56
-  MIT License, Copyright (c) uiverse-astronaut (Astronaut)
-*/
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #0b1120;
+  --color-ink-deep: #070d18;
+  --color-accent: #22d3ee;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
 
 @layer base {
   html {
     @apply antialiased;
+    color-scheme: dark;
   }
 
   body {
-    @apply min-h-screen text-[#F2FCFB];
-    --color1: rgb(108, 231, 221);
-    --color2: rgb(250, 255, 178);
-    background-color: var(--color1);
+    @apply min-h-screen bg-ink-deep font-sans text-slate-200;
     background-image:
-      linear-gradient(45deg, var(--color2) 25%, transparent 25%, transparent 75%, var(--color2) 75%, var(--color2)),
-      linear-gradient(45deg, var(--color2) 25%, var(--color1) 25%, var(--color1) 75%, var(--color2) 75%, var(--color2));
-    background-size: 60px 60px;
-    background-position: 0 0, 30px 30px;
+      radial-gradient(60rem 38rem at 8% -10%, rgb(34 211 238 / 0.07), transparent 65%),
+      radial-gradient(52rem 34rem at 96% 2%, rgb(45 212 191 / 0.06), transparent 65%);
     background-attachment: fixed;
   }
 
   ::selection {
-    background-color: rgba(108, 231, 221, 0.35);
-    color: #072026;
+    background-color: rgb(34 211 238 / 0.3);
+    color: #f8fafc;
   }
 
   :focus-visible {
-    outline: 2px solid rgb(108, 231, 221);
+    outline: 2px solid rgb(34 211 238 / 0.8);
     outline-offset: 2px;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.8) sepia(0.2) saturate(3) hue-rotate(140deg);
+    cursor: pointer;
   }
 }
 
 @layer components {
-  .tixora-glass-nav {
-    background: rgba(7, 24, 31, 0.88);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border-bottom: 1px solid rgba(250, 255, 178, 0.22);
+  .glass-panel {
+    @apply rounded-2xl border border-white/10 bg-slate-900/80 shadow-2xl shadow-slate-950/50 backdrop-blur-md;
   }
 
-  .tixora-glass-panel {
-    background: linear-gradient(145deg, rgba(9, 27, 35, 0.92), rgba(12, 37, 45, 0.88));
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow:
-      0 20px 40px -12px rgba(6, 32, 38, 0.48),
-      0 0 0 1px rgba(250, 255, 178, 0.24),
-      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  .glass-card {
+    @apply rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-md transition duration-300;
   }
 
-  .tixora-glass-card {
-    background: linear-gradient(145deg, rgba(10, 28, 36, 0.92), rgba(13, 39, 46, 0.86));
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow:
-      0 18px 36px -12px rgba(7, 36, 42, 0.52),
-      0 0 0 1px rgba(250, 255, 178, 0.26),
-      inset 0 1px 0 rgba(255, 255, 255, 0.15);
-    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  .glass-card:hover {
+    @apply -translate-y-1 border-cyan-400/40 shadow-xl shadow-cyan-500/10;
   }
 
-  .tixora-glass-card:hover {
-    transform: translateY(-4px);
-    box-shadow:
-      0 26px 48px -12px rgba(7, 36, 42, 0.65),
-      0 0 0 1px rgba(108, 231, 221, 0.6),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 disabled:shadow-none;
   }
 
-  .tixora-cta-btn {
-    background: linear-gradient(135deg, rgb(108, 231, 221) 0%, rgb(250, 255, 178) 100%);
-    color: #072026;
-    box-shadow: 0 6px 18px -4px rgba(108, 231, 221, 0.4);
-    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-white/25 hover:bg-white/10 hover:text-white;
   }
 
-  .tixora-cta-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
-    filter: brightness(1.04);
-    box-shadow: 0 10px 24px -4px rgba(250, 255, 178, 0.5);
+  .nav-tab {
+    @apply flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-medium transition;
   }
 
-  .tixora-cta-btn:active:not(:disabled) {
-    transform: translateY(0);
+  .nav-tab-active {
+    @apply bg-cyan-400/10 text-cyan-300;
   }
 
-  .tixora-cta-btn:disabled {
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: none;
-    cursor: not-allowed;
-    transform: none;
+  .nav-tab-idle {
+    @apply text-slate-400 hover:bg-white/5 hover:text-slate-100;
   }
+
+  .field-input {
+    @apply w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-400/20;
+  }
+}
+
+@keyframes blink-caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.typewriter-caret {
+  animation: blink-caret 1.05s step-end infinite;
+}
+
+/* Slim, dark scrollbars to match the app shell. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(51 65 85) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(51 65 85);
 }

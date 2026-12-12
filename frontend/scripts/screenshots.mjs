@@ -1,4 +1,4 @@
-import { chromium } from 'playwright'
+import { chromium } from 'playwright-core'
 import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
@@ -14,15 +14,31 @@ async function shot(name) {
   console.log(`captured ${name}`)
 }
 
+async function settleToasts() {
+  await page
+    .locator('[role="status"]')
+    .first()
+    .waitFor({ state: 'hidden', timeout: 6000 })
+    .catch(() => {})
+}
+
+async function settleHero() {
+  // Let the typewriter finish so the hero copy is fully readable.
+  await page.waitForTimeout(2600)
+}
+
 await page.goto(base, { waitUntil: 'domcontentloaded' })
 await page.waitForURL('**/login')
+await page.getByRole('heading', { name: 'Welcome back' }).waitFor()
 await shot('01-login.png')
 
 await page.getByLabel('Email').fill('admin@example.com')
 await page.getByLabel('Password').fill('AdminPass123!')
 await page.getByRole('button', { name: 'Sign in' }).click()
 await page.waitForURL(base + '/')
-await page.getByRole('heading', { name: 'Explore the events' }).waitFor()
+await page.getByRole('heading', { name: /Book Concerts, Sports/ }).waitFor()
+await settleToasts()
+await settleHero()
 await shot('02-home.png')
 
 await page.getByRole('button', { name: 'Book tickets' }).first().click()
@@ -36,11 +52,12 @@ await shot('04-home-after-booking.png')
 
 await page.getByRole('link', { name: 'My bookings' }).click()
 await page.getByRole('heading', { name: 'My bookings' }).waitFor()
-await page.waitForTimeout(300)
+await settleToasts()
 await shot('05-my-bookings.png')
 
 await page.getByRole('link', { name: 'Admin' }).click()
 await page.getByRole('heading', { name: 'Admin panel' }).waitFor()
+await settleToasts()
 await page.waitForTimeout(300)
 await shot('06-admin.png')
 
@@ -50,23 +67,26 @@ await shot('09-delete-confirm.png')
 await page.getByRole('button', { name: 'Cancel' }).click()
 await page.getByRole('dialog').waitFor({ state: 'hidden' })
 
-await page.setViewportSize({ width: 1440, height: 900 })
-await page.getByRole('link', { name: 'Events' }).click()
+await page.setViewportSize({ width: 1440, height: 1200 })
+await page.getByRole('link', { name: 'All Events' }).click()
+await settleHero()
+// Results refresh automatically while typing; no Apply click needed.
 await page.getByLabel('Name or venue').fill('arena')
-await page.getByRole('button', { name: 'Apply filters' }).click()
 await page.getByText('1 event', { exact: true }).waitFor()
+await settleToasts()
 await shot('08-search-results.png')
 
 await page.getByLabel('Name or venue').fill('zzz-no-match')
-await page.getByRole('button', { name: 'Apply filters' }).click()
 await page.getByText('No events match your filters').waitFor()
 await shot('10-empty-state.png')
 await page.getByRole('button', { name: 'Reset filters' }).click()
-await page.getByText('4 events', { exact: true }).waitFor()
+await page.getByText('No events match your filters').waitFor({ state: 'hidden' })
+await page.getByRole('button', { name: 'Book tickets' }).first().waitFor()
 
 await page.setViewportSize({ width: 390, height: 844 })
 await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
-await page.getByRole('heading', { name: 'Explore the events' }).waitFor()
+await page.getByRole('heading', { name: /Book Concerts, Sports/ }).waitFor()
+await settleHero()
 await shot('07-mobile-home.png')
 
 await browser.close()
