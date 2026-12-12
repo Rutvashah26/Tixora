@@ -1,3 +1,7 @@
+/*
+  From Uiverse.io by uiverse-astronaut - https://uiverse.io/uiverse-astronaut/tall-vampirebat-56
+  MIT License, Copyright (c) uiverse-astronaut (Astronaut)
+*/
 @import "tailwindcss";
 
 @layer base {
@@ -6,18 +10,89 @@
   }
 
   body {
-    @apply min-h-screen bg-slate-950 text-slate-100;
+    @apply min-h-screen text-[#F2FCFB];
+    --color1: rgb(108, 231, 221);
+    --color2: rgb(250, 255, 178);
+    background-color: var(--color1);
     background-image:
-      radial-gradient(50rem 32rem at 12% -12%, rgb(99 102 241 / 0.16), transparent 70%),
-      radial-gradient(42rem 28rem at 92% -8%, rgb(217 70 239 / 0.09), transparent 70%);
+      linear-gradient(45deg, var(--color2) 25%, transparent 25%, transparent 75%, var(--color2) 75%, var(--color2)),
+      linear-gradient(45deg, var(--color2) 25%, var(--color1) 25%, var(--color1) 75%, var(--color2) 75%, var(--color2));
+    background-size: 60px 60px;
+    background-position: 0 0, 30px 30px;
     background-attachment: fixed;
   }
 
   ::selection {
-    @apply bg-indigo-500/40 text-white;
+    background-color: rgba(108, 231, 221, 0.35);
+    color: #072026;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-indigo-400;
+    outline: 2px solid rgb(108, 231, 221);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .tixora-glass-nav {
+    background: rgba(7, 24, 31, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(250, 255, 178, 0.22);
+  }
+
+  .tixora-glass-panel {
+    background: linear-gradient(145deg, rgba(9, 27, 35, 0.92), rgba(12, 37, 45, 0.88));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+      0 20px 40px -12px rgba(6, 32, 38, 0.48),
+      0 0 0 1px rgba(250, 255, 178, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .tixora-glass-card {
+    background: linear-gradient(145deg, rgba(10, 28, 36, 0.92), rgba(13, 39, 46, 0.86));
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow:
+      0 18px 36px -12px rgba(7, 36, 42, 0.52),
+      0 0 0 1px rgba(250, 255, 178, 0.26),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  }
+
+  .tixora-glass-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 26px 48px -12px rgba(7, 36, 42, 0.65),
+      0 0 0 1px rgba(108, 231, 221, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .tixora-cta-btn {
+    background: linear-gradient(135deg, rgb(108, 231, 221) 0%, rgb(250, 255, 178) 100%);
+    color: #072026;
+    box-shadow: 0 6px 18px -4px rgba(108, 231, 221, 0.4);
+    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+  }
+
+  .tixora-cta-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+    box-shadow: 0 10px 24px -4px rgba(250, 255, 178, 0.5);
+  }
+
+  .tixora-cta-btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .tixora-cta-btn:disabled {
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
   }
 }

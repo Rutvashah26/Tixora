@@ -36,21 +36,22 @@ export default function LoginPage() {
     } catch (error) {
       const message = error instanceof ApiError ? error.message : 'Unable to sign in'
       setErrors({ form: message })
+      toast.push(message, 'error')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <div className="mx-auto max-w-md">
+    <div className="tixora-glass-panel mx-auto max-w-md rounded-2xl p-6 sm:p-7">
       <h1 className="text-2xl font-bold text-white">Sign in</h1>
-      <p className="mt-1 text-sm text-slate-400">
+      <p className="mt-1 text-sm text-[#C7E6E4]">
         Book tickets and manage your bookings.
       </p>
 
-      <form onSubmit={submit} noValidate className="mt-6 space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+      <form onSubmit={submit} noValidate className="mt-6 space-y-4">
         {errors.form && (
-          <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-100">
+          <div role="alert" className="rounded-xl border border-rose-400/45 bg-[#2A0E16]/90 px-3 py-2 text-sm text-rose-100">
             {errors.form}
           </div>
         )}
@@ -73,15 +74,15 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:bg-slate-700"
+          className="tixora-cta-btn w-full rounded-xl px-4 py-2.5 text-sm font-bold"
         >
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
 
-      <p className="mt-4 text-center text-sm text-slate-400">
+      <p className="mt-5 border-t border-white/10 pt-4 text-center text-sm text-[#C7E6E4]">
         New here?{' '}
-        <Link to="/register" className="font-medium text-indigo-300 hover:text-indigo-200">
+        <Link to="/register" className="font-semibold text-[#6CE7DD] transition hover:text-[#FAFFB2]">
           Create an account
         </Link>
       </p>

@@ -76,11 +76,11 @@ export default function SearchFilters({
       onSubmit={submit}
       aria-label="Search events"
       aria-busy={busy}
-      className="rounded-xl border border-slate-800 bg-slate-900/50 p-4"
+      className="tixora-glass-panel rounded-2xl p-4 sm:p-5"
     >
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
         <div className="space-y-1.5">
-          <label htmlFor="event-search" className="block text-sm font-medium text-slate-200">
+          <label htmlFor="event-search" className="block text-sm font-medium text-[#E2F2F1]">
             Name or venue
           </label>
           <div className="relative">
@@ -88,7 +88,7 @@ export default function SearchFilters({
               aria-hidden="true"
               viewBox="0 0 20 20"
               fill="none"
-              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7DA8A6]"
             >
               <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.7" />
               <path
@@ -104,7 +104,7 @@ export default function SearchFilters({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Rock, Arena, Conference…"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950/60 py-2 pl-8 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/30 [&::-webkit-search-cancel-button]:hidden"
+              className="w-full rounded-xl border border-white/15 bg-[#071820]/80 py-2 pl-8 pr-3 text-sm text-white placeholder:text-[#7DA8A6] focus:border-[#6CE7DD] focus:ring-2 focus:ring-[#6CE7DD]/25 [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
         </div>
@@ -162,18 +162,18 @@ export default function SearchFilters({
         />
       </div>
 
-      <div className="mt-3 flex gap-2 sm:justify-end">
+      <div className="mt-4 flex gap-2 sm:justify-end">
         <button
           type="button"
           onClick={reset}
-          className="flex-1 rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 sm:flex-none"
+          className="flex-1 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-[#C7E6E4] transition hover:bg-white/15 hover:text-white sm:flex-none"
         >
           Reset
         </button>
         <button
           type="submit"
           disabled={busy}
-          className="flex-1 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-slate-700 sm:flex-none"
+          className="tixora-cta-btn flex-1 rounded-xl px-4 py-2 text-sm font-bold sm:flex-none"
         >
           {busy ? 'Searching…' : 'Apply filters'}
         </button>

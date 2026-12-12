@@ -19,6 +19,7 @@ export default function HomePage() {
   const [applied, setApplied] = useState<EventFilters>({})
   const [selected, setSelected] = useState<EventItem | null>(null)
   const [booking, setBooking] = useState(false)
+  const [resetNonce, setResetNonce] = useState(0)
 
   const hasFilters = Object.values(applied).some(Boolean)
 
@@ -31,13 +32,15 @@ export default function HomePage() {
         const data = hasAny ? await searchEvents(token, filters) : await listEvents(token)
         setEvents(data)
       } catch (caught) {
-        setError(caught instanceof ApiError ? caught.message : 'Could not load events')
+        const message = caught instanceof ApiError ? caught.message : 'Could not load events'
+        setError(message)
+        toast.push(message, 'error')
       } finally {
         setLoading(false)
         setSearching(false)
       }
     },
-    [token],
+    [token, toast],
   )
 
   useEffect(() => {
@@ -54,6 +57,7 @@ export default function HomePage() {
   const reset = () => {
     setApplied({})
     setLoading(true)
+    setResetNonce((value) => value + 1)
     void load({})
   }
 
@@ -77,21 +81,26 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <section className="tixora-glass-panel flex flex-wrap items-end justify-between gap-4 rounded-2xl p-6 sm:p-7">
         <div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">Explore the events</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            Explore the events
+          </h1>
+          <p className="mt-1 text-sm text-[#C7E6E4]">
             {hasFilters ? 'Search results' : 'Find your next night out, pick your seats and book in seconds.'}
           </p>
         </div>
         {!loading && (
-          <p className="text-sm text-slate-400">
-            {events.length} event{events.length === 1 ? '' : 's'}
-          </p>
+          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-right">
+            <div className="text-xs text-[#9CC7C4]">Showing</div>
+            <p className="text-sm font-bold tabular-nums text-[#FAFFB2]">
+              {events.length} event{events.length === 1 ? '' : 's'}
+            </p>
+          </div>
         )}
-      </div>
+      </section>
 
-      <SearchFilters onSearch={search} onReset={reset} busy={searching} />
+      <SearchFilters key={resetNonce} onSearch={search} onReset={reset} busy={searching} />
 
       {error && <ErrorBanner message={error} onRetry={() => { setLoading(true); void load(applied) }} />}
 
@@ -99,11 +108,22 @@ export default function HomePage() {
         <SkeletonGrid />
       ) : events.length === 0 ? (
         <EmptyState
-          title={hasFilters ? 'No matching events' : 'No upcoming events'}
+          title={hasFilters ? 'No events match your filters' : 'No upcoming events'}
           message={
             hasFilters
-              ? 'Try a different name or venue, category or date range, or reset the filters.'
+              ? 'Try a different name or venue, category, date or price range.'
               : 'Check back soon — new events will appear here.'
+          }
+          action={
+            hasFilters ? (
+              <button
+                type="button"
+                onClick={reset}
+                className="tixora-cta-btn rounded-xl px-4 py-2 text-sm font-bold"
+              >
+                Reset filters
+              </button>
+            ) : undefined
           }
         />
       ) : (

@@ -9,12 +9,12 @@ import { useToast } from '../context/ToastContext'
 
 function statusBadge(booking: Booking) {
   if (booking.status === 'cancelled') {
-    return 'bg-slate-700/60 text-slate-300'
+    return 'border border-white/15 bg-white/10 text-[#C7E6E4]'
   }
   if (hasStarted(booking.event.dateTime)) {
-    return 'bg-sky-500/15 text-sky-200'
+    return 'border border-[#6CE7DD]/35 bg-[#6CE7DD]/15 text-[#A9F5EE]'
   }
-  return 'bg-emerald-500/15 text-emerald-200'
+  return 'border border-[#FAFFB2]/35 bg-[#FAFFB2]/15 text-[#FAFFB2]'
 }
 
 function statusLabel(booking: Booking) {
@@ -39,11 +39,13 @@ export default function MyBookingsPage() {
     try {
       setBookings(await listMyBookings(token))
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not load bookings')
+      const message = caught instanceof ApiError ? caught.message : 'Could not load bookings'
+      setError(message)
+      toast.push(message, 'error')
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, toast])
 
   useEffect(() => {
     void load()
@@ -66,17 +68,17 @@ export default function MyBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white sm:text-3xl">My bookings</h1>
-        <p className="mt-1 text-sm text-slate-400">Your tickets, newest first.</p>
-      </div>
+      <section className="tixora-glass-panel rounded-2xl p-6">
+        <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">My bookings</h1>
+        <p className="mt-1 text-sm text-[#C7E6E4]">Your tickets, newest first.</p>
+      </section>
 
       {error && <ErrorBanner message={error} onRetry={() => { setLoading(true); void load() }} />}
 
       {loading ? (
         <div className="space-y-3" aria-hidden="true">
           {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="h-32 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" />
+            <div key={index} className="tixora-glass-card h-32 animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : bookings.length === 0 ? (
@@ -91,17 +93,17 @@ export default function MyBookingsPage() {
             return (
               <li
                 key={booking.id}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
+                className="tixora-glass-panel rounded-2xl p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-semibold text-white">{booking.event.name}</h2>
+                      <h2 className="text-lg font-bold text-white">{booking.event.name}</h2>
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadge(booking)}`}>
                         {statusLabel(booking)}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-slate-400">
+                    <p className="mt-1 text-sm text-[#C7E6E4]">
                       {booking.event.venue} · {formatDateTime(booking.event.dateTime)}
                     </p>
                   </div>
@@ -109,29 +111,29 @@ export default function MyBookingsPage() {
                     <button
                       type="button"
                       onClick={() => setTarget(booking)}
-                      className="rounded-lg border border-rose-400/50 px-3 py-1.5 text-sm font-medium text-rose-200 transition hover:bg-rose-500/10"
+                      className="rounded-xl border border-rose-400/50 bg-rose-500/10 px-3 py-1.5 text-sm font-medium text-rose-200 transition hover:bg-rose-500/20"
                     >
                       Cancel booking
                     </button>
                   )}
                 </div>
 
-                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800 pt-4 text-sm sm:grid-cols-4">
+                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-dashed border-white/15 pt-4 text-sm sm:grid-cols-4">
                   <div>
-                    <dt className="text-slate-500">Tickets</dt>
-                    <dd className="font-semibold text-slate-100">{booking.tickets}</dd>
+                    <dt className="text-[#9CC7C4]">Tickets</dt>
+                    <dd className="font-semibold text-white">{booking.tickets}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Total paid</dt>
-                    <dd className="font-semibold text-slate-100">{formatMoney(booking.totalPrice)}</dd>
+                    <dt className="text-[#9CC7C4]">Total paid</dt>
+                    <dd className="font-semibold text-[#FAFFB2]">{formatMoney(booking.totalPrice)}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Booked</dt>
-                    <dd className="font-semibold text-slate-100">{formatDateTime(booking.bookedAt)}</dd>
+                    <dt className="text-[#9CC7C4]">Booked</dt>
+                    <dd className="font-semibold text-white">{formatDateTime(booking.bookedAt)}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Booking ID</dt>
-                    <dd className="truncate font-mono text-xs text-slate-400">{booking.id}</dd>
+                    <dt className="text-[#9CC7C4]">Booking ID</dt>
+                    <dd className="truncate font-mono text-xs text-[#A9F5EE]">{booking.id}</dd>
                   </div>
                 </dl>
               </li>

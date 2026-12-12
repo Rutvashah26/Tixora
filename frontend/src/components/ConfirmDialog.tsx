@@ -27,7 +27,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+            className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-[#C7E6E4] transition hover:bg-white/15 hover:text-white"
           >
             Cancel
           </button>
@@ -35,14 +35,14 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:bg-slate-700"
+            className="rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:bg-white/10 disabled:text-white/45"
           >
             {busy ? 'Working…' : confirmLabel}
           </button>
         </>
       }
     >
-      <p className="text-sm text-slate-300">{message}</p>
+      <p className="text-sm text-[#C7E6E4]">{message}</p>
     </Modal>
   )
 }

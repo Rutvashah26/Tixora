@@ -5,8 +5,8 @@ import { useAuth } from '../context/AuthContext'
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-2 text-sm font-medium transition ${
     isActive
-      ? 'bg-indigo-500/20 text-indigo-200'
-      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+      ? 'border border-[#6CE7DD]/30 bg-[#6CE7DD]/15 text-[#FAFFB2]'
+      : 'text-[#C7E6E4] hover:bg-white/5 hover:text-white'
   }`
 
 export default function Layout() {
@@ -14,7 +14,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/85 backdrop-blur">
+      <header className="tixora-glass-nav sticky top-0 z-40">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <Link
             to="/"
@@ -40,13 +40,13 @@ export default function Layout() {
 
           {user && (
             <div className="flex items-center gap-3">
-              <span className="hidden text-sm text-slate-400 sm:inline">
+              <span className="hidden text-sm text-[#C7E6E4] sm:inline">
                 {user.name}
               </span>
               <button
                 type="button"
                 onClick={signOut}
-                className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 transition hover:border-rose-400/60 hover:text-rose-200"
+                className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-[#F2FCFB] transition hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200"
               >
                 Sign out
               </button>

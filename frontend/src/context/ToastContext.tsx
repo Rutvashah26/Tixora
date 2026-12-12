@@ -23,9 +23,9 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null)
 
 const toneClasses: Record<Tone, string> = {
-  success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-100',
-  error: 'border-rose-500/40 bg-rose-500/10 text-rose-100',
-  info: 'border-sky-500/40 bg-sky-500/10 text-sky-100',
+  success: 'border-[#6CE7DD]/45 bg-[#091B23]/95 text-[#A9F5EE]',
+  error: 'border-rose-400/50 bg-[#2A0E16]/95 text-rose-100',
+  info: 'border-[#FAFFB2]/40 bg-[#091B23]/95 text-[#FAFFB2]',
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {

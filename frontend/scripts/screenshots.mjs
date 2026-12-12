@@ -57,6 +57,13 @@ await page.getByRole('button', { name: 'Apply filters' }).click()
 await page.getByText('1 event', { exact: true }).waitFor()
 await shot('08-search-results.png')
 
+await page.getByLabel('Name or venue').fill('zzz-no-match')
+await page.getByRole('button', { name: 'Apply filters' }).click()
+await page.getByText('No events match your filters').waitFor()
+await shot('10-empty-state.png')
+await page.getByRole('button', { name: 'Reset filters' }).click()
+await page.getByText('4 events', { exact: true }).waitFor()
+
 await page.setViewportSize({ width: 390, height: 844 })
 await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
 await page.getByRole('heading', { name: 'Explore the events' }).waitFor()

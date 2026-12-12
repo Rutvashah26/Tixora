@@ -124,7 +124,7 @@ export default function EventForm({
       </div>
 
       {editing && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[#9CC7C4]">
           Use “Add seats” from the event list to increase inventory; existing seats are preserved.
         </p>
       )}
@@ -133,14 +133,14 @@ export default function EventForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+          className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-[#C7E6E4] transition hover:bg-white/15 hover:text-white"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:bg-slate-700"
+          className="tixora-cta-btn rounded-xl px-4 py-2 text-sm font-bold"
         >
           {submitting ? 'Saving…' : editing ? 'Save changes' : 'Create event'}
         </button>

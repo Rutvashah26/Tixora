@@ -43,11 +43,13 @@ export default function AdminPage() {
     try {
       setEvents(await searchEvents(token, {}))
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : 'Could not load events')
+      const message = caught instanceof ApiError ? caught.message : 'Could not load events'
+      setError(message)
+      toast.push(message, 'error')
     } finally {
       setLoading(false)
     }
-  }, [token])
+  }, [token, toast])
 
   useEffect(() => {
     void load()
@@ -120,7 +122,9 @@ export default function AdminPage() {
       setSeatTarget(null)
       await load()
     } catch (caught) {
-      setSeatError(caught instanceof ApiError ? caught.message : 'Could not add seats')
+      const message = caught instanceof ApiError ? caught.message : 'Could not add seats'
+      setSeatError(message)
+      toast.push(message, 'error')
     } finally {
       setSeatBusy(false)
     }
@@ -128,30 +132,30 @@ export default function AdminPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="tixora-glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-6">
         <div>
-          <h1 className="text-2xl font-bold text-white sm:text-3xl">Admin panel</h1>
-          <p className="mt-1 text-sm text-slate-400">Manage events and seat inventory.</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Admin panel</h1>
+          <p className="mt-1 text-sm text-[#C7E6E4]">Manage events and seat inventory.</p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400"
+          className="tixora-cta-btn rounded-xl px-4 py-2 text-sm font-bold"
         >
           + New event
         </button>
-      </div>
+      </section>
 
       {error && <ErrorBanner message={error} onRetry={() => { setLoading(true); void load() }} />}
 
       {loading ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60" aria-hidden="true" />
+        <div className="tixora-glass-panel h-64 animate-pulse rounded-2xl" aria-hidden="true" />
       ) : events.length === 0 ? (
         <EmptyState title="No events yet" message="Create your first event to start selling tickets." />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-800">
-          <table className="min-w-full divide-y divide-slate-800 text-sm">
-            <thead className="bg-slate-900/80 text-left text-xs uppercase tracking-wide text-slate-400">
+        <div className="tixora-glass-panel overflow-x-auto rounded-2xl">
+          <table className="min-w-full divide-y divide-white/10 text-sm">
+            <thead className="bg-[#071820]/70 text-left text-xs uppercase tracking-wide text-[#9CC7C4]">
               <tr>
                 <th scope="col" className="px-4 py-3">Event</th>
                 <th scope="col" className="px-4 py-3">When</th>
@@ -161,21 +165,23 @@ export default function AdminPage() {
                 <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-white/10">
               {events.map((event) => (
-                <tr key={event.id} className="bg-slate-900/40">
+                <tr key={event.id} className="transition hover:bg-white/5">
                   <td className="px-4 py-3">
                     <p className="font-semibold text-white">{event.name}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[#9CC7C4]">
                       {event.code} · {categoryLabel(event.category)}
                     </p>
                   </td>
-                  <td className={`px-4 py-3 ${hasStarted(event.dateTime) ? 'text-slate-500' : 'text-slate-200'}`}>
+                  <td className={`px-4 py-3 ${hasStarted(event.dateTime) ? 'text-[#7DA8A6]' : 'text-[#C7E6E4]'}`}>
                     {formatDateTime(event.dateTime)}
                   </td>
-                  <td className="px-4 py-3 text-slate-300">{event.venue}</td>
-                  <td className="px-4 py-3 text-right text-slate-200">{formatMoney(event.ticketPrice)}</td>
-                  <td className={`px-4 py-3 text-right font-semibold ${event.seatsAvailable === 0 ? 'text-rose-300' : 'text-slate-100'}`}>
+                  <td className="px-4 py-3 text-[#C7E6E4]">{event.venue}</td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#FAFFB2]">
+                    {formatMoney(event.ticketPrice)}
+                  </td>
+                  <td className={`px-4 py-3 text-right font-semibold ${event.seatsAvailable === 0 ? 'text-rose-300' : event.seatsAvailable < 20 ? 'text-amber-300' : 'text-[#A9F5EE]'}`}>
                     {event.seatsAvailable}
                   </td>
                   <td className="px-4 py-3">
@@ -187,21 +193,21 @@ export default function AdminPage() {
                           setSeatAmount('10')
                           setSeatError(null)
                         }}
-                        className="rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
+                        className="rounded-xl border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-medium text-[#F2FCFB] transition hover:bg-white/20"
                       >
                         Add seats
                       </button>
                       <button
                         type="button"
                         onClick={() => openEdit(event)}
-                        className="rounded-lg border border-indigo-400/40 px-2.5 py-1.5 text-xs font-medium text-indigo-200 transition hover:bg-indigo-500/10"
+                        className="rounded-xl border border-[#6CE7DD]/40 bg-[#6CE7DD]/10 px-2.5 py-1.5 text-xs font-medium text-[#A9F5EE] transition hover:bg-[#6CE7DD]/20"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleting(event)}
-                        className="rounded-lg border border-rose-400/40 px-2.5 py-1.5 text-xs font-medium text-rose-200 transition hover:bg-rose-500/10"
+                        className="rounded-xl border border-rose-400/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20"
                       >
                         Delete
                       </button>
@@ -250,7 +256,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={() => setSeatTarget(null)}
-              className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+              className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-[#C7E6E4] transition hover:bg-white/15 hover:text-white"
             >
               Cancel
             </button>
@@ -258,14 +264,14 @@ export default function AdminPage() {
               type="button"
               onClick={confirmAddSeats}
               disabled={seatBusy}
-              className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:bg-slate-700"
+              className="tixora-cta-btn rounded-xl px-4 py-2 text-sm font-bold"
             >
               {seatBusy ? 'Adding…' : 'Add seats'}
             </button>
           </>
         }
       >
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-[#C7E6E4]">
           Currently {seatTarget?.seatsAvailable ?? 0} seats available.
         </p>
         <Field
