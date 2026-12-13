@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Armchair, CalendarDays, MapPin, Ticket, XCircle } from 'lucide-react'
+import { Armchair, CalendarDays, MapPin, Search, Ticket, XCircle } from 'lucide-react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { EmptyState, ErrorBanner } from '../components/Feedback'
-import MoviePoster from '../components/movies/MoviePoster'
 import { cancelBooking, listMyBookings, ApiError } from '../api/client'
 import type { Booking } from '../api/types'
 import { formatDateTime, formatMoney } from '../lib/format'
+import { eventPoster } from '../lib/eventArt'
 import { bookingShowStart, summariseMetadata } from '../lib/bookingLabels'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -50,6 +50,14 @@ export default function MyBookingsPage() {
   const [error, setError] = useState<string | null>(null)
   const [target, setTarget] = useState<Booking | null>(null)
   const [cancelling, setCancelling] = useState(false)
+  const [query, setQuery] = useState('')
+
+  const visibleBookings = bookings.filter((booking) => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return true
+    const haystack = `${booking.event.name} ${booking.event.venue} ${booking.id} ${booking.event.code}`.toLowerCase()
+    return haystack.includes(needle)
+  })
 
   const load = useCallback(async () => {
     if (!token) return
@@ -85,6 +93,7 @@ export default function MyBookingsPage() {
   }
 
   return (
+    <div className="landing-hero mx-2 mt-1 rounded-[28px] border border-white/60 shadow-[0_40px_100px_-60px_rgba(46,34,68,0.5)] sm:mx-3">
     <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -95,10 +104,27 @@ export default function MyBookingsPage() {
         </div>
         {!loading && bookings.length > 0 && (
           <span className="rounded-full border border-black/8 bg-white px-3 py-1 text-xs font-medium text-[#4b4654] shadow-xs">
-            {bookings.length} booking{bookings.length === 1 ? '' : 's'}
+            {query.trim()
+              ? `${visibleBookings.length} of ${bookings.length}`
+              : bookings.length}{' '}
+            booking{bookings.length === 1 ? '' : 's'}
           </span>
         )}
       </div>
+
+      {!loading && bookings.length > 0 && (
+        <div className="relative mt-4 max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b8694]" />
+          <input
+            type="search"
+            aria-label="Search bookings"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search by event, venue or booking ID…"
+            className="field-input w-full py-2.5 pl-10 [&::-webkit-search-cancel-button]:hidden"
+          />
+        </div>
+      )}
 
       <div className="mt-6 space-y-4">
         {error && (
@@ -122,37 +148,36 @@ export default function MyBookingsPage() {
             title="No bookings yet"
             message="Book an event from the Events page and it will show up here."
           />
+        ) : visibleBookings.length === 0 ? (
+          <EmptyState
+            title="No bookings match your search"
+            message="Try a different event name, venue or booking ID."
+            action={
+              <button type="button" onClick={() => setQuery('')} className="btn-ghost">
+                Clear search
+              </button>
+            }
+          />
         ) : (
           <ul className="space-y-4">
-            {bookings.map((booking) => {
+            {visibleBookings.map((booking) => {
               const cancelled = booking.status === 'cancelled'
               const cancellable = !cancelled && !hasStarted(booking)
               const summary = summariseMetadata(booking.metadata)
               return (
                 <li
                   key={booking.id}
-                  className={`glass-panel relative overflow-hidden p-5 pl-6 ${
+                  className={`glass-panel relative overflow-hidden p-5 ${
                     cancelled ? 'opacity-75' : ''
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-y-0 left-0 w-1 ${
-                      cancelled
-                        ? 'bg-slate-300'
-                        : 'bg-gradient-to-b from-emerald-400 to-teal-300'
-                    }`}
-                  />
-
                   <div className="flex gap-4">
-                    {booking.event.category === 'theatre' && (
-                      <MoviePoster
-                        title={booking.event.name}
-                        size="thumb"
-                        className="hidden h-24 w-16 shrink-0 rounded-lg shadow-sm sm:block"
-                      />
-                    )}
-
+                    <img
+                      src={eventPoster(booking.event)}
+                      alt=""
+                      loading="lazy"
+                      className="hidden h-24 w-16 shrink-0 rounded-lg object-cover object-top shadow-sm sm:block"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -291,6 +316,7 @@ export default function MyBookingsPage() {
         onConfirm={confirmCancel}
         onClose={() => setTarget(null)}
       />
+    </div>
     </div>
   )
 }

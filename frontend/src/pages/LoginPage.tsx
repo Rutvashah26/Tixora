@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { LogIn, ShieldCheck } from 'lucide-react'
+import DottedWaves from '../components/DottedWaves'
 import { Field } from '../components/Field'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -44,60 +45,73 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center px-4 py-12">
+    <div className="relative flex min-h-[calc(100svh-4rem)] w-full flex-col justify-center overflow-hidden py-12">
+      {/* Rolling dotted-waves backdrop (login page only). The violet dots
+          blend with the lavender/peach page gradients. The mask only
+          fades the outermost edges, so the shade stays even across the
+          whole page (no empty white oval behind the card), matching the
+          fixed body background in index.css. */}
+      <DottedWaves className="[mask-image:radial-gradient(85%_75%_at_50%_50%,black_60%,transparent_100%)]" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-8 top-1/4 h-64 rounded-full bg-cyan-500/10 blur-3xl"
+        className="pointer-events-none absolute left-10 top-16 h-64 w-64 rounded-full bg-[#cdb9de]/30 blur-3xl"
       />
-      <div className="glass-panel relative p-6 sm:p-8">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#eef1f7] text-[#3b4661]">
-          <ShieldCheck className="h-5 w-5" />
-        </span>
-        <h1 className="mt-4 text-2xl font-bold text-[#141418]">Welcome back</h1>
-        <p className="mt-1 text-sm text-[#6c6a75]">
-          Sign in to book tickets and manage your bookings.
-        </p>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-16 right-10 h-64 w-64 rounded-full bg-[#eed3c8]/35 blur-3xl"
+      />
 
-        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
-          {errors.form && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+      <div className="relative mx-auto w-full max-w-md px-4">
+        <div className="glass-panel relative p-6 sm:p-8">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#eef1f7] text-[#3b4661]">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <h1 className="mt-4 text-2xl font-bold text-[#141418]">Welcome back</h1>
+          <p className="mt-1 text-sm text-[#6c6a75]">
+            Sign in to book tickets and manage your bookings.
+          </p>
+
+          <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+            {errors.form && (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+              >
+                {errors.form}
+              </div>
+            )}
+            <Field
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              error={errors.email}
+            />
+            <Field
+              label="Password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              error={errors.password}
+            />
+            <button type="submit" disabled={submitting} className="btn-primary w-full">
+              <LogIn className="h-4 w-4" />
+              {submitting ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+
+          <p className="mt-5 text-center text-sm text-[#6c6a75]">
+            New here?{' '}
+            <Link
+              to="/register"
+              className="font-semibold text-[#111115] underline decoration-black/20 underline-offset-2 hover:decoration-black/60"
             >
-              {errors.form}
-            </div>
-          )}
-          <Field
-            label="Email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            error={errors.email}
-          />
-          <Field
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            error={errors.password}
-          />
-          <button type="submit" disabled={submitting} className="btn-primary w-full">
-            <LogIn className="h-4 w-4" />
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-sm text-[#6c6a75]">
-          New here?{' '}
-          <Link
-            to="/register"
-            className="font-semibold text-[#111115] underline decoration-black/20 underline-offset-2 hover:decoration-black/60"
-          >
-            Create an account
-          </Link>
-        </p>
+              Create an account
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   )

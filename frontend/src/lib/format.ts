@@ -9,17 +9,9 @@ export function formatDateTime(value: string): string {
   })
 }
 
-export function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-}
-
-const currency = new Intl.NumberFormat(undefined, {
+const currency = new Intl.NumberFormat('en-IN', {
   style: 'currency',
-  currency: 'USD',
+  currency: 'INR',
   minimumFractionDigits: 2,
 })
 

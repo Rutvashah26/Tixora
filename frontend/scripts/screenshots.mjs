@@ -3,6 +3,14 @@ import fs from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
 const base = process.env.APP_URL ?? 'http://localhost:5173'
+// Local-dev admin credentials come from the environment; never hardcode them.
+const adminEmail = process.env.ADMIN_EMAIL
+const adminPassword = process.env.ADMIN_PASSWORD
+if (!adminEmail || !adminPassword) {
+  throw new Error(
+    'Set ADMIN_EMAIL and ADMIN_PASSWORD env vars (local dev admin credentials) before running this script.',
+  )
+}
 const output = new URL('../../docs/screenshots/', import.meta.url)
 await fs.mkdir(output, { recursive: true })
 
@@ -31,8 +39,8 @@ await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' })
 await page.getByRole('heading', { name: 'Welcome back' }).waitFor()
 await shot('01-login.png')
 
-await page.getByLabel('Email').fill('admin@example.com')
-await page.getByLabel('Password').fill('AdminPass123!')
+await page.getByLabel('Email').fill(adminEmail)
+await page.getByLabel('Password').fill(adminPassword)
 await page.getByRole('button', { name: 'Sign in' }).click()
 await page.waitForURL(base + '/')
 await page.getByRole('heading', { name: /Effortless/ }).waitFor()
@@ -40,7 +48,7 @@ await settleToasts()
 await settleHero()
 await shot('02-home.png')
 
-// Movie cards are the only category with a generated poster and a showtime window.
+// Movie cards are identified by their showtime window.
 await Promise.all([
   page.waitForResponse(
     (response) =>

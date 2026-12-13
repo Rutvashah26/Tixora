@@ -1,28 +1,24 @@
 import uuid
-from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal
 
 from sqlalchemy import func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.models import Booking, Event, EventCategory
+from app.models import Booking, Event
+from app.repositories.base import DuplicateRecordError, EventSearchFilters
 
-
-@dataclass(frozen=True)
-class EventSearchFilters:
-    q: str | None = None
-    name: str | None = None
-    venue: str | None = None
-    category: EventCategory | None = None
-    date_from: datetime | None = None
-    date_to: datetime | None = None
-    min_price: Decimal | None = None
-    max_price: Decimal | None = None
+__all__ = ["EventRepository", "EventSearchFilters"]
 
 
 class EventRepository:
+    """SQLAlchemy-backed event persistence (the only event DB access).
+
+    ``EventSearchFilters`` is re-exported here for backwards compatibility;
+    its canonical definition lives in ``app.repositories.base``.
+    """
+
     def __init__(self, session: Session):
         self.session = session
 
@@ -37,13 +33,21 @@ class EventRepository:
         return self.session.scalar(select(Event).where(Event.code == code))
 
     def add(self, event: Event) -> Event:
+        """Persist a new event, translating uniqueness violations."""
         self.session.add(event)
-        self.session.flush()
+        try:
+            self.session.flush()
+        except IntegrityError as exc:
+            raise DuplicateRecordError(str(exc)) from exc
         return event
 
     def save(self, event: Event) -> Event:
+        """Flush changes to an existing event, translating violations."""
         self.session.add(event)
-        self.session.flush()
+        try:
+            self.session.flush()
+        except IntegrityError as exc:
+            raise DuplicateRecordError(str(exc)) from exc
         return event
 
     def delete(self, event: Event) -> None:

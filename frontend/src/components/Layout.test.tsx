@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import Layout from './Layout'
 import { AuthProvider } from '../context/AuthContext'
 
-function renderLayout(role: 'user' | 'admin') {
+function renderLayout(role: 'user' | 'admin', path = '/') {
   localStorage.setItem('ticket_booking_token', 'test-token')
   localStorage.setItem(
     'ticket_booking_user',
@@ -17,11 +17,12 @@ function renderLayout(role: 'user' | 'admin') {
     }),
   )
   return render(
-    <MemoryRouter initialEntries={['/']}>
+    <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<div>Home content</div>} />
+            <Route path="login" element={<div>Login content</div>} />
           </Route>
         </Routes>
       </AuthProvider>
@@ -34,7 +35,7 @@ describe('admin navigation visibility', () => {
     renderLayout('user')
 
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'All Events' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Events' })).toBeInTheDocument()
   })
 
   it('shows the Admin link to admins', () => {
@@ -44,20 +45,21 @@ describe('admin navigation visibility', () => {
     expect(screen.getAllByText('Admin').length).toBeGreaterThan(0)
   })
 
-  it('offers every quick category link', () => {
+  it('does not render category links in the navbar', () => {
     renderLayout('user')
 
-    for (const label of [
-      'All Events',
-      'Concerts',
-      'Sports',
-      'Movies',
-      'Conferences',
-      'Comedy',
-      'Festivals',
-      'Exhibitions',
-    ]) {
-      expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
+    for (const label of ['Concerts', 'Sports', 'Movies', 'Conferences', 'Comedy', 'Festivals', 'Exhibitions']) {
+      expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument()
     }
+  })
+
+  it('shows only the Tixora brand on the login page', () => {
+    renderLayout('user', '/login')
+
+    expect(screen.getByRole('link', { name: 'Tixora home' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Events' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'My bookings' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Register' })).not.toBeInTheDocument()
   })
 })

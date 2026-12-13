@@ -3,13 +3,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy.exc import IntegrityError
-
 from app.clock import Clock
 from app.errors import ConflictError, NotFoundError, ValidationError
 from app.models import Event, EventCategory
-from app.repositories.base import EventRepositoryProtocol
-from app.repositories.events import EventSearchFilters
+from app.repositories.base import (
+    DuplicateRecordError,
+    EventRepositoryProtocol,
+    EventSearchFilters,
+)
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,8 @@ class EventUpdateData:
 
 
 class EventService:
+    """Event catalogue rules; talks only to ``EventRepositoryProtocol``."""
+
     def __init__(self, events: EventRepositoryProtocol, clock: Clock):
         self.events = events
         self.clock = clock
@@ -54,7 +57,7 @@ class EventService:
         )
         try:
             return self.events.add(event)
-        except IntegrityError as exc:
+        except DuplicateRecordError as exc:
             raise self._code_conflict(data.code) from exc
 
     def get(self, event_id: uuid.UUID) -> Event:
@@ -107,7 +110,7 @@ class EventService:
 
         try:
             return self.events.save(event)
-        except IntegrityError as exc:
+        except DuplicateRecordError as exc:
             raise self._code_conflict(data.code or event.code) from exc
 
     def delete(self, event_id: uuid.UUID) -> None:

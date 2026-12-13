@@ -1,9 +1,8 @@
 /**
- * Deterministic movie artwork and metadata.
+ * Deterministic movie metadata.
  *
- * The demo has no poster assets, so every title gets a stable, unique
- * gradient poster plus a plausible certificate, runtime, genre list and
- * tagline derived from its name. Same title, same look — no randomness.
+ * Every title gets a plausible certificate, runtime, genre list and
+ * tagline derived from its name. Same title, same metadata — no randomness.
  */
 
 export interface MovieMeta {
@@ -14,22 +13,6 @@ export interface MovieMeta {
   tagline: string
   year: string
 }
-
-export interface MoviePalette {
-  from: string
-  to: string
-  accent: string
-  ink: string
-}
-
-const PALETTES: MoviePalette[] = [
-  { from: '#1b2340', to: '#4d3b72', accent: '#f0b49f', ink: '#f6f1ff' },
-  { from: '#3b1f2b', to: '#7d3b4a', accent: '#f2c879', ink: '#fff5ef' },
-  { from: '#12242b', to: '#245a5f', accent: '#cde6a8', ink: '#f1fbfa' },
-  { from: '#2a1d3d', to: '#5b3f8c', accent: '#e3a8d4', ink: '#f8f2ff' },
-  { from: '#2c2417', to: '#6d4f2a', accent: '#f4d79b', ink: '#fff9ec' },
-  { from: '#152a3d', to: '#2f5d7c', accent: '#9fd4ef', ink: '#f2faff' },
-]
 
 const GENRE_SETS = [
   ['Action', 'Thriller'],
@@ -72,8 +55,4 @@ export function movieMeta(name: string): MovieMeta {
     tagline: TAGS[seed % TAGS.length],
     year: '2026',
   }
-}
-
-export function moviePalette(name: string): MoviePalette {
-  return PALETTES[hash(name) % PALETTES.length]
 }

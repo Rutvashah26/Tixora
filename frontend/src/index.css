@@ -141,6 +141,12 @@
   animation: blink-caret 1.05s step-end infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .typewriter-caret {
+    animation: none;
+  }
+}
+
 /* Slim light scrollbars to match the editorial shell. */
 * {
   scrollbar-width: thin;

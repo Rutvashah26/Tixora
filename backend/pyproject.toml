@@ -32,8 +32,8 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["src/app"]
-omit = ["src/app/seed.py"]
+source = ["app"]
+omit = ["app/seed.py"]
 
 [tool.coverage.report]
 show_missing = true

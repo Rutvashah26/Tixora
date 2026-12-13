@@ -81,9 +81,6 @@ export default function TicketStepper({
           <Plus className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-2 text-center text-xs text-[#7c7885]">
-        Type any number, or use − / + to adjust.
-      </p>
     </div>
   )
 }

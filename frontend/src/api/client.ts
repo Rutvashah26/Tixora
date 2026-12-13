@@ -1,3 +1,4 @@
+import axios, { isAxiosError } from 'axios'
 import type {
   AuthResponse,
   Booking,
@@ -11,6 +12,13 @@ import type {
 
 const API_URL: string =
   (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://127.0.0.1:8000/api'
+
+const apiClient = axios.create({
+  baseURL: API_URL,
+  headers: {
+    Accept: 'application/json',
+  },
+})
 
 export class ApiError extends Error {
   readonly status: number
@@ -31,33 +39,33 @@ interface RequestOptions {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = {}
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.token) headers.Authorization = `Bearer ${options.token}`
 
-  let response: Response
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    const response = await apiClient.request<unknown>({
+      url: path,
       method: options.method ?? 'GET',
+      data: options.body,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
-  } catch {
+    if (response.status === 204) return undefined as T
+    return response.data as T
+  } catch (error) {
+    if (isAxiosError(error) && error.response) {
+      const payload = error.response.data as
+        | { error?: { code?: string; message?: string } }
+        | null
+        | undefined
+      throw new ApiError(
+        error.response.status,
+        payload?.error?.code ?? 'ERROR',
+        payload?.error?.message ?? `Request failed with status ${error.response.status}`,
+      )
+    }
     throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the API. Is the backend running?')
   }
-
-  if (response.status === 204) return undefined as T
-
-  const data: unknown = await response.json().catch(() => null)
-  if (!response.ok) {
-    const payload = data as { error?: { code?: string; message?: string } } | null
-    throw new ApiError(
-      response.status,
-      payload?.error?.code ?? 'ERROR',
-      payload?.error?.message ?? `Request failed with status ${response.status}`,
-    )
-  }
-  return data as T
 }
 
 export function registerUser(input: {

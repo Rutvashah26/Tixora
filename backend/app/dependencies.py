@@ -7,6 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.clock import Clock, SystemClock
 from app.config import get_settings
+from app.controllers.auth import AuthController
+from app.controllers.bookings import BookingController
+from app.controllers.events import EventController
 from app.db import SessionLocal
 from app.errors import AuthenticationError, ForbiddenError
 from app.models import User, UserRole
@@ -81,13 +84,38 @@ def get_availability_service(
     return AvailabilityService(EventRepository(db), BookingRepository(db), clock)
 
 
+def get_auth_controller(
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> AuthController:
+    """Build the auth controller around the request-scoped auth service."""
+    return AuthController(service)
+
+
+def get_event_controller(
+    event_service: Annotated[EventService, Depends(get_event_service)],
+    availability_service: Annotated[
+        AvailabilityService, Depends(get_availability_service)
+    ],
+) -> EventController:
+    """Build the event controller (catalogue + availability read model)."""
+    return EventController(event_service, availability_service)
+
+
+def get_booking_controller(
+    service: Annotated[BookingService, Depends(get_booking_service)],
+) -> BookingController:
+    """Build the booking controller around the request-scoped service."""
+    return BookingController(service)
+
+
 def get_current_user(
     credentials: Annotated[
         HTTPAuthorizationCredentials | None, Depends(bearer_scheme)
     ],
-    db: Annotated[Session, Depends(get_db)],
+    service: Annotated[AuthService, Depends(get_auth_service)],
     tokens: Annotated[TokenIssuer, Depends(get_token_issuer)],
 ) -> User:
+    """Resolve the bearer token to a user via the auth service (no DB here)."""
     if credentials is None or not credentials.credentials:
         raise AuthenticationError(
             "Authentication required", code="UNAUTHORIZED"
@@ -101,7 +129,7 @@ def get_current_user(
             "Invalid authentication token", code="UNAUTHORIZED"
         ) from exc
 
-    user = UserRepository(db).get_by_id(user_id)
+    user = service.get_by_id(user_id)
     if user is None:
         raise AuthenticationError(
             "Invalid authentication token", code="UNAUTHORIZED"

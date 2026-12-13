@@ -3,7 +3,15 @@ import { useSearchParams } from 'react-router-dom'
 import {
   BadgeCheck,
   CalendarX2,
+  Drama,
+  Images,
+  LayoutGrid,
   MapPin,
+  Mic,
+  Music2,
+  Presentation,
+  Tent,
+  Trophy,
   Wallet,
 } from 'lucide-react'
 import BookingModal from '../components/BookingModal'
@@ -17,18 +25,59 @@ import { useToast } from '../context/ToastContext'
 
 const HERO_TEXT = 'Find your next night out — pick your seats and book in seconds.'
 
+const eventCategories = [
+  { value: '', label: 'All Events', icon: LayoutGrid },
+  { value: 'concert', label: 'Concerts', icon: Music2 },
+  { value: 'sports', label: 'Sports', icon: Trophy },
+  { value: 'theatre', label: 'Movies', icon: Drama },
+  { value: 'conference', label: 'Conferences', icon: Presentation },
+  { value: 'comedy', label: 'Comedy', icon: Mic },
+  { value: 'festival', label: 'Festivals', icon: Tent },
+  { value: 'exhibition', label: 'Exhibitions', icon: Images },
+]
+
 function Typewriter({ text }: { text: string }) {
-  const [shown, setShown] = useState('')
+  const [shown, setShown] = useState(() =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? text : '',
+  )
 
   useEffect(() => {
-    setShown('')
+    // Respect reduced-motion: show the full line statically, no looping.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+
+    let timer: ReturnType<typeof setTimeout>
+    let cancelled = false
     let index = 0
-    const timer = setInterval(() => {
-      index += 1
-      setShown(text.slice(0, index))
-      if (index >= text.length) clearInterval(timer)
-    }, 28)
-    return () => clearInterval(timer)
+    let deleting = false
+
+    const tick = () => {
+      if (cancelled) return
+      if (!deleting) {
+        index += 1
+        setShown(text.slice(0, index))
+        if (index >= text.length) {
+          deleting = true
+          timer = setTimeout(tick, 2200)
+          return
+        }
+        timer = setTimeout(tick, 28)
+      } else {
+        index -= 1
+        setShown(text.slice(0, index))
+        if (index <= 0) {
+          deleting = false
+          timer = setTimeout(tick, 400)
+          return
+        }
+        timer = setTimeout(tick, 14)
+      }
+    }
+
+    timer = setTimeout(tick, 350)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [text])
 
   return (
@@ -99,10 +148,13 @@ export default function HomePage() {
   }, [navCategory, load])
 
   const search = (filters: EventFilters) => {
-    setApplied(filters)
+    // Category selection lives below "Upcoming events" now (URL param);
+    // fold it into every search so name/date/price filters keep it.
+    const merged: EventFilters = navCategory ? { ...filters, category: navCategory } : filters
+    setApplied(merged)
     setLoading(true)
     setSearching(true)
-    void load(filters)
+    void load(merged)
   }
 
   const reset = () => {
@@ -240,14 +292,13 @@ export default function HomePage() {
             <span>Smarter Nights Out</span>
           </h1>
 
-          <p className="mt-4 min-h-6 max-w-2xl text-sm text-[#5d5a66] sm:text-base">
+          <p className="mt-4 min-h-12 max-w-2xl text-sm text-[#5d5a66] sm:min-h-6 sm:text-base">
             <Typewriter text={HERO_TEXT} />
           </p>
 
           <div className="mt-9 w-full max-w-4xl text-left">
             <SearchFilters
               key={`${navCategory}-${resetNonce}`}
-              initialCategory={navCategory}
               onSearch={search}
               onReset={reset}
               onAvailabilityChange={setAvailableOnly}
@@ -258,12 +309,12 @@ export default function HomePage() {
         </div>
 
         <div className="relative z-10 mt-auto flex flex-wrap items-center justify-center gap-x-9 gap-y-2 px-6 pb-6 text-[12px] font-semibold uppercase tracking-[0.2em] text-[#5b5566]/45 select-none sm:gap-x-12 sm:pb-8 sm:text-[13px]">
-          <span>MSG Arena</span>
-          <span className="font-editorial text-base italic lowercase tracking-normal">Broadway</span>
-          <span>Wembley</span>
-          <span className="font-editorial text-base italic tracking-normal">Coachella</span>
-          <span>O2 London</span>
-          <span>Red Rocks</span>
+          <span>Narendra Modi Stadium</span>
+          <span className="font-editorial text-base italic lowercase tracking-normal">Sabarmati Riverfront</span>
+          <span>Jio World Centre</span>
+          <span className="font-editorial text-base italic tracking-normal">Pragati Maidan</span>
+          <span>BIEC Bengaluru</span>
+          <span>Rann of Kutch</span>
         </div>
       </section>
 
@@ -307,6 +358,28 @@ export default function HomePage() {
               {visibleEvents.length} event{visibleEvents.length === 1 ? '' : 's'}
             </p>
           )}
+        </div>
+
+        <div
+          className="mt-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="group"
+          aria-label="Filter by category"
+        >
+          {eventCategories.map(({ value, label, icon: Icon }) => {
+            const active = navCategory === value
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSearchParams(value ? { category: value } : {})}
+                className={`category-chip ${active ? 'category-chip-active' : 'category-chip-idle'}`}
+              >
+                <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
+                {label}
+              </button>
+            )
+          })}
         </div>
 
         <div className="mt-6 space-y-4">

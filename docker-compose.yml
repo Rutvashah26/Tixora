@@ -1,13 +1,18 @@
 # Optional: run PostgreSQL in Docker instead of a local install.
 # This maps to host port 5433 so it can coexist with a local PostgreSQL on 5432.
 # If you use it, point DATABASE_URL / TEST_DATABASE_URL at port 5433.
+#
+# POSTGRES_PASSWORD has no default: set it in your shell, in a root .env,
+# or pass the backend env file, e.g.:
+#   docker compose --env-file backend/.env up
+# It must match the password in DATABASE_URL / TEST_DATABASE_URL.
 services:
   db:
     image: postgres:17
     restart: unless-stopped
     environment:
       POSTGRES_USER: ticket_app
-      POSTGRES_PASSWORD: ticket_app_pw
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set (shell env, root .env, or --env-file backend/.env); see backend/.env.example}
       POSTGRES_DB: ticket_booking
     ports:
       - "5433:5432"

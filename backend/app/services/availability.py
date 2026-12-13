@@ -1,7 +1,7 @@
 import uuid
 
-from app.booking_templates import build_availability
 from app.clock import Clock
+from app.domain.availability import build_availability
 from app.errors import NotFoundError
 from app.repositories.base import BookingRepositoryProtocol, EventRepositoryProtocol
 

@@ -3,19 +3,17 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
-from app.booking_templates import (
-    BookingContext,
-    booking_start,
-    booking_unit_price,
-    validate_booking_metadata,
-)
 from app.clock import Clock
+from app.domain.movies import booking_start, booking_unit_price
+from app.domain.validation import BookingContext, validate_booking_metadata
 from app.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
-from app.models import Booking, BookingStatus, Event, User
+from app.models import Booking, BookingStatus, User
 from app.repositories.base import BookingRepositoryProtocol, EventRepositoryProtocol
 
 
 class BookingService:
+    """Booking/cancellation rules; talks only to repository protocols."""
+
     def __init__(
         self,
         bookings: BookingRepositoryProtocol,

@@ -105,7 +105,7 @@ export default function EventForm({
           error={errors.dateTime}
         />
         <Field
-          label="Ticket price (USD)"
+          label="Ticket price (₹)"
           type="number"
           min={0}
           step="0.01"

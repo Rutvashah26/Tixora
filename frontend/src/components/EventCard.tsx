@@ -1,6 +1,6 @@
 import { CalendarDays, MapPin, Ticket } from 'lucide-react'
-import MoviePoster from './movies/MoviePoster'
 import { hasStarted, isSoldOut, formatDateTime, formatMoney, categoryLabel } from '../lib/format'
+import { eventPoster } from '../lib/eventArt'
 import type { EventItem } from '../api/types'
 
 const categoryStyles: Record<string, string> = {
@@ -37,9 +37,24 @@ export default function EventCard({
 
   return (
     <article className="glass-card group flex h-full flex-col overflow-hidden">
-      {event.category === 'theatre' && (
-        <MoviePoster title={event.name} size="card" className="h-36 w-full shrink-0" />
-      )}
+      {/* Poster sits fully visible (contain) over a blurred, enlarged
+          copy of itself, so portrait movie posters are never cropped
+          while landscape artwork fills the banner. */}
+      <div className="relative h-60 shrink-0 overflow-hidden bg-[#141418]">
+        <img
+          src={eventPoster(event)}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          className="absolute inset-0 h-full w-full scale-150 object-cover opacity-50 blur-xl"
+        />
+        <img
+          src={eventPoster(event)}
+          alt=""
+          loading="lazy"
+          className="relative h-full w-full object-contain"
+        />
+      </div>
       <div className="flex flex-1 flex-col p-5">
         <div className="mb-3.5 flex items-center justify-between gap-2">
           <span

@@ -3,10 +3,10 @@ import { ArrowLeft, ArrowRight, CalendarDays, Info, MapPin } from 'lucide-react'
 import BookingActions from '../booking/BookingActions'
 import TicketStepper from '../booking/TicketStepper'
 import SeatPicker, { SelectedSeatsNote } from '../booking/SeatPicker'
-import MoviePoster from '../movies/MoviePoster'
 import { seatTemplateFor } from '../../lib/seatTemplates'
+import { eventPoster } from '../../lib/eventArt'
 import { formatMoney } from '../../lib/format'
-import { movieMeta } from '../../lib/movieArt'
+import { movieMeta } from '../../lib/movieMetadata'
 import type {
   BookingMetadata,
   EventAvailability,
@@ -124,59 +124,60 @@ export default function MovieBookingModal({
       </ol>
 
       {step === 'details' && (
-        <div className="grid gap-5 sm:grid-cols-[190px_1fr]">
-          <MoviePoster
-            title={event.name}
-            className="h-64 w-full rounded-2xl shadow-[0_18px_40px_-24px_rgba(30,22,50,0.6)] sm:h-72"
+        <div className="grid gap-5 sm:grid-cols-[180px_1fr]">
+          <img
+            src={eventPoster(event)}
+            alt=""
+            className="h-52 w-full rounded-2xl object-cover object-top shadow-[0_18px_40px_-24px_rgba(30,22,50,0.6)] sm:h-full sm:min-h-64"
           />
           <div className="flex flex-col">
-            <h3 className="text-xl font-semibold leading-tight text-[#141418]">
-              {event.name}
-            </h3>
-            <p className="font-editorial mt-1 text-base italic text-[#6b6178]">
-              {meta.tagline}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
-              <span className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-[#3b3844]">
-                {meta.rating}
-              </span>
-              <span className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-[#3b3844]">
-                {meta.runtime}
-              </span>
-              {meta.genres.map((genre) => (
-                <span
-                  key={genre}
-                  className="rounded-full bg-[#f1eef7] px-2 py-0.5 text-[#4b387a]"
-                >
-                  {genre}
-                </span>
-              ))}
-            </div>
-
-            <dl className="mt-4 space-y-1.5 text-sm text-[#5d5a66]">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#8a8494]" />
-                <dd>
-                  {event.venue} · {meta.language}
-                </dd>
-              </div>
-              <div className="flex items-center gap-2">
-                <CalendarDays className="h-4 w-4 text-[#8a8494]" />
-                <dd>Showtimes every day for the next seven days</dd>
-              </div>
-            </dl>
-
-            <div className="mt-auto pt-5">
-              <button
-                type="button"
-                onClick={() => setStep('shows')}
-                className="btn-primary"
-                disabled={shows.length === 0}
+          <h3 className="text-xl font-semibold leading-tight text-[#141418]">
+            {event.name}
+          </h3>
+          <p className="font-editorial mt-1 text-base italic text-[#6b6178]">
+            {meta.tagline}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+            <span className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-[#3b3844]">
+              {meta.rating}
+            </span>
+            <span className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-[#3b3844]">
+              {meta.runtime}
+            </span>
+            {meta.genres.map((genre) => (
+              <span
+                key={genre}
+                className="rounded-full bg-[#f1eef7] px-2 py-0.5 text-[#4b387a]"
               >
-                {shows.length === 0 ? 'No showtimes available' : 'Select showtime'}
-                <ArrowRight className="h-4 w-4" />
-              </button>
+                {genre}
+              </span>
+            ))}
+          </div>
+
+          <dl className="mt-4 space-y-1.5 text-sm text-[#5d5a66]">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-[#8a8494]" />
+              <dd>
+                {event.venue} · {meta.language}
+              </dd>
             </div>
+            <div className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-[#8a8494]" />
+              <dd>Showtimes every day for the next seven days</dd>
+            </div>
+          </dl>
+
+          <div className="mt-auto pt-5">
+            <button
+              type="button"
+              onClick={() => setStep('shows')}
+              className="btn-primary"
+              disabled={shows.length === 0}
+            >
+              {shows.length === 0 ? 'No showtimes available' : 'Select showtime'}
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
           </div>
         </div>
       )}

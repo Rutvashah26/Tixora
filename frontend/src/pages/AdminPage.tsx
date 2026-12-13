@@ -18,6 +18,17 @@ import { categoryLabel, formatDateTime, formatMoney, hasStarted } from '../lib/f
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 
+const adminCategories = [
+  { value: '', label: 'All' },
+  { value: 'concert', label: 'Concerts' },
+  { value: 'sports', label: 'Sports' },
+  { value: 'theatre', label: 'Movies' },
+  { value: 'conference', label: 'Conferences' },
+  { value: 'comedy', label: 'Comedy' },
+  { value: 'festival', label: 'Festivals' },
+  { value: 'exhibition', label: 'Exhibitions' },
+]
+
 export default function AdminPage() {
   const { token } = useAuth()
   const toast = useToast()
@@ -34,6 +45,7 @@ export default function AdminPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
 
   const [seatTarget, setSeatTarget] = useState<EventItem | null>(null)
+  const [adminCategory, setAdminCategory] = useState('')
   const [seatAmount, setSeatAmount] = useState('10')
   const [seatError, setSeatError] = useState<string | null>(null)
   const [seatBusy, setSeatBusy] = useState(false)
@@ -131,6 +143,9 @@ export default function AdminPage() {
     }
   }
 
+  const visibleEvents = adminCategory
+    ? events.filter((event) => event.category === adminCategory)
+    : events
   const totalSeats = events.reduce((sum, event) => sum + event.seatsAvailable, 0)
   const lowSeatEvents = events.filter((event) => event.seatsAvailable > 0 && event.seatsAvailable < 20)
 
@@ -167,6 +182,27 @@ export default function AdminPage() {
         </div>
       </div>
 
+      <div
+        className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        role="group"
+        aria-label="Filter events by category"
+      >
+        {adminCategories.map(({ value, label }) => {
+          const active = adminCategory === value
+          return (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setAdminCategory(value)}
+              className={`category-chip ${active ? 'category-chip-active' : 'category-chip-idle'}`}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
+
       {error && (
         <ErrorBanner
           message={error}
@@ -184,6 +220,16 @@ export default function AdminPage() {
           title="No events yet"
           message="Create your first event to start selling tickets."
         />
+      ) : visibleEvents.length === 0 ? (
+        <EmptyState
+          title="No events in this category"
+          message="Try a different category, or show all events."
+          action={
+            <button type="button" onClick={() => setAdminCategory('')} className="btn-ghost">
+              Show all events
+            </button>
+          }
+        />
       ) : (
         <div className="glass-panel overflow-x-auto">
           <table className="min-w-full divide-y divide-black/8 text-sm">
@@ -198,7 +244,7 @@ export default function AdminPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-black/8">
-              {events.map((event) => (
+              {visibleEvents.map((event) => (
                 <tr key={event.id} className="transition hover:bg-black/[0.02]">
                   <td className="px-4 py-3">
                     <p className="font-semibold text-[#141418]">{event.name}</p>

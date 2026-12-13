@@ -1,49 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import {
-  ArrowLeftRight,
-  Drama,
-  Images,
-  LayoutGrid,
-  Mic,
-  Music2,
-  Presentation,
-  RotateCcw,
-  Search,
-  Tent,
-  Trophy,
-} from 'lucide-react'
+import { ArrowLeftRight, RotateCcw, Search } from 'lucide-react'
 import { Field } from './Field'
 import { todayLocalDate } from '../lib/format'
 import type { EventFilters } from '../api/types'
-
-const categories = [
-  { value: '', label: 'All', icon: LayoutGrid },
-  { value: 'concert', label: 'Concert', icon: Music2 },
-  { value: 'sports', label: 'Sports', icon: Trophy },
-  { value: 'theatre', label: 'Movies', icon: Drama },
-  { value: 'conference', label: 'Conference', icon: Presentation },
-  { value: 'comedy', label: 'Comedy', icon: Mic },
-  { value: 'festival', label: 'Festival', icon: Tent },
-  { value: 'exhibition', label: 'Exhibition', icon: Images },
-]
 
 export default function SearchFilters({
   onSearch,
   onReset,
   busy,
-  initialCategory = '',
   onAvailabilityChange,
   count,
 }: {
   onSearch: (filters: EventFilters) => void
   onReset: () => void
   busy: boolean
-  initialCategory?: string
   onAvailabilityChange?: (availableOnly: boolean) => void
   count?: number
 }) {
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState(initialCategory)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [minPrice, setMinPrice] = useState('')
@@ -56,7 +30,6 @@ export default function SearchFilters({
 
   const buildFilters = (overrides: Partial<EventFilters> = {}): EventFilters => ({
     q: query.trim(),
-    category,
     from: from ? `${from}T00:00:00Z` : '',
     to: to ? `${to}T23:59:59Z` : '',
     minPrice: minPrice.trim(),
@@ -95,11 +68,6 @@ export default function SearchFilters({
     if (value && minPrice && Number(value) < Number(minPrice)) setMinPrice(value)
   }
 
-  const chooseCategory = (value: string) => {
-    setCategory(value)
-    onSearch(buildFilters({ category: value }))
-  }
-
   const chooseAvailability = (value: boolean) => {
     setAvailableOnly(value)
     onAvailabilityChange?.(value)
@@ -112,7 +80,6 @@ export default function SearchFilters({
 
   const reset = () => {
     setQuery('')
-    setCategory('')
     setFrom('')
     setTo('')
     setMinPrice('')
@@ -124,30 +91,9 @@ export default function SearchFilters({
 
   return (
     <div className="space-y-3">
-      {/* Top micro-row: Category pills + Availability toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {categories.map(({ value, label, icon: Icon }) => {
-            const active = category === value
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => chooseCategory(value)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                  active
-                    ? 'bg-[#111115] text-white shadow-sm'
-                    : 'text-[#5c5866] hover:bg-white/70 hover:text-[#111115]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
-                {label}
-              </button>
-            )
-          })}
-        </div>
-
+      {/* Top micro-row: Availability toggle (categories live below the
+          "Upcoming events" heading on the home page now). */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex items-center gap-0.5 rounded-full bg-white/70 p-0.5 ring-1 ring-black/5">
           <button
             type="button"

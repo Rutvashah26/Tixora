@@ -1,18 +1,26 @@
 import uuid
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Booking, BookingStatus
+from app.repositories.base import DuplicateRecordError
 
 
 class BookingRepository:
+    """SQLAlchemy-backed booking persistence (the only booking DB access)."""
+
     def __init__(self, session: Session):
         self.session = session
 
     def add(self, booking: Booking) -> Booking:
+        """Persist a new booking, translating integrity violations."""
         self.session.add(booking)
-        self.session.flush()
+        try:
+            self.session.flush()
+        except IntegrityError as exc:
+            raise DuplicateRecordError(str(exc)) from exc
         return booking
 
     def get(self, booking_id: uuid.UUID) -> Booking | None:
@@ -25,8 +33,12 @@ class BookingRepository:
         return self.session.scalar(statement)
 
     def save(self, booking: Booking) -> Booking:
+        """Flush changes to an existing booking, translating violations."""
         self.session.add(booking)
-        self.session.flush()
+        try:
+            self.session.flush()
+        except IntegrityError as exc:
+            raise DuplicateRecordError(str(exc)) from exc
         return booking
 
     def list_for_user(self, user_id: uuid.UUID) -> list[Booking]:

@@ -101,6 +101,34 @@ describe('MyBookingsPage cancel visibility', () => {
     expect(screen.getByText('Confirmed · event started')).toBeInTheDocument()
   })
 
+  it('filters bookings by event name, venue or ID via search', async () => {
+    const user = userEvent.setup()
+    listMock.mockResolvedValue([
+      booking({ id: 'booking-a' }),
+      booking({
+        id: 'booking-b',
+        event: {
+          ...booking().event,
+          id: 'event-2',
+          name: 'Jazz Evening',
+          venue: 'Blue Note Hall',
+        },
+      }),
+    ])
+
+    renderPage()
+    expect(await screen.findByText('Rock Night')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Search bookings'), 'jazz')
+    expect(screen.queryByText('Rock Night')).not.toBeInTheDocument()
+    expect(screen.getByText('Jazz Evening')).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText('Search bookings'))
+    await user.type(screen.getByLabelText('Search bookings'), 'booking-a')
+    expect(screen.getByText('Rock Night')).toBeInTheDocument()
+    expect(screen.queryByText('Jazz Evening')).not.toBeInTheDocument()
+  })
+
   it('cancels after confirmation and updates the card', async () => {
     const user = userEvent.setup()
     const current = booking()

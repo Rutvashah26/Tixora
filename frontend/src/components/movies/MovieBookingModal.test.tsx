@@ -76,7 +76,7 @@ function setup(shows = [
 }
 
 describe('MovieBookingModal', () => {
-  it('opens on the movie poster before revealing showtimes or prices', () => {
+  it('opens on the movie details before revealing showtimes or prices', () => {
     setup()
 
     expect(
@@ -84,7 +84,7 @@ describe('MovieBookingModal', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/Showtimes every day/)).toBeInTheDocument()
     expect(screen.queryByText('8:30 PM')).not.toBeInTheDocument()
-    expect(screen.queryByText('$23.00')).not.toBeInTheDocument()
+    expect(screen.queryByText('₹23.00')).not.toBeInTheDocument()
   })
 
   it('lists the week strip and per-show prices once showtimes are opened', async () => {
@@ -94,11 +94,11 @@ describe('MovieBookingModal', () => {
 
     expect(screen.getByRole('button', { name: /Sat/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Sun/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /8:30 PM/ })).toHaveTextContent('$23.00')
+    expect(screen.getByRole('button', { name: /8:30 PM/ })).toHaveTextContent('₹23.00')
 
     await user.click(screen.getByRole('button', { name: /Sun/ }))
 
-    expect(screen.getByRole('button', { name: /3:15 PM/ })).toHaveTextContent('$20.50')
+    expect(screen.getByRole('button', { name: /3:15 PM/ })).toHaveTextContent('₹20.50')
   })
 
   it('confirms a seat with the chosen showtime metadata', async () => {
