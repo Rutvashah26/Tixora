@@ -13,6 +13,18 @@ from app.services.bookings import BookingService
 from tests.unit.fakes import FakeBookingRepository, FakeEventRepository
 
 NOW = datetime(2030, 1, 1, 12, 0, tzinfo=timezone.utc)
+# Movie showtimes are wall-clock times in the server's local timezone, so the
+# movie tests pin the clock to a fixed local hour to stay zone-independent.
+LOCAL_TZ = datetime.now().astimezone().tzinfo
+MOVIE_NOW = datetime(2030, 1, 1, 12, 0, tzinfo=LOCAL_TZ).astimezone(timezone.utc)
+
+
+def movie_service(seats=10, price="50.00", days=7):
+    service, bookings, events, event, clock = build_service(
+        seats=seats, price=price, days=days, category=EventCategory.theatre
+    )
+    clock.set(MOVIE_NOW)
+    return service, bookings, events, event, clock
 
 
 def build_service(seats=10, price="50.00", days=7, category=EventCategory.concert):
@@ -722,3 +734,178 @@ def test_booking_rejects_metadata_that_is_not_an_object():
         service.book(make_user(), event.id, 1, ["FLOOR-1"])  # type: ignore[arg-type]
 
     assert excinfo.value.code == "INVALID_BOOKING_METADATA"
+
+
+# --- Cinema showtimes -----------------------------------------------------
+
+
+def test_movie_booking_is_priced_by_its_showtime_format():
+    service, _, _, event, _ = movie_service(price="50.00")
+
+    booking = service.book(
+        make_user(),
+        event.id,
+        2,
+        {
+            "template": "theatre",
+            "showId": "2030-01-01T15:15",
+            "seats": ["B4", "B5"],
+        },
+    )
+
+    assert booking.total_price == Decimal("105.00")
+    assert booking.booking_metadata["showDate"] == "2030-01-01"
+    assert booking.booking_metadata["showTime"] == "3:15 PM"
+    assert booking.booking_metadata["format"] == "Dolby Atmos"
+    assert booking.booking_metadata["screen"] == "Screen 1"
+    assert booking.booking_metadata["showStart"].startswith("2030-01-01T15:15:00")
+
+
+def test_movie_booking_rejects_a_show_that_has_started():
+    service, _, _, event, _ = movie_service()
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(
+            make_user(),
+            event.id,
+            1,
+            {
+                "template": "theatre",
+                "showId": "2030-01-01T10:30",
+                "seats": ["B4"],
+            },
+        )
+
+    assert excinfo.value.code == "SHOW_ALREADY_STARTED"
+    assert event.seats_available == 10
+
+
+def test_movie_booking_rejects_a_show_outside_the_week_window():
+    service, _, _, event, _ = movie_service()
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(
+            make_user(),
+            event.id,
+            1,
+            {
+                "template": "theatre",
+                "showId": "2030-01-09T15:15",
+                "seats": ["B4"],
+            },
+        )
+
+    assert excinfo.value.code == "SHOW_OUTSIDE_BOOKING_WINDOW"
+
+
+def test_movie_booking_rejects_an_unknown_showtime():
+    service, _, _, event, _ = movie_service()
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(
+            make_user(),
+            event.id,
+            1,
+            {
+                "template": "theatre",
+                "showId": "2030-01-01T23:59",
+                "seats": ["B4"],
+            },
+        )
+
+    assert excinfo.value.code == "INVALID_SHOW_TIME"
+
+
+def test_the_same_cinema_seat_can_be_booked_for_a_different_show():
+    service, _, _, event, _ = movie_service()
+
+    service.book(
+        make_user("one@example.com"),
+        event.id,
+        1,
+        {
+            "template": "theatre",
+            "showId": "2030-01-01T15:15",
+            "seats": ["B4"],
+        },
+    )
+    second = service.book(
+        make_user("two@example.com"),
+        event.id,
+        1,
+        {
+            "template": "theatre",
+            "showId": "2030-01-01T20:30",
+            "seats": ["B4"],
+        },
+    )
+
+    assert second.booking_metadata["seats"] == ["B4"]
+
+
+def test_movie_booking_can_start_after_the_movie_release_date():
+    service, _, _, event, _ = movie_service(days=-1)
+
+    booking = service.book(
+        make_user(),
+        event.id,
+        1,
+        {
+            "template": "theatre",
+            "showId": "2030-01-02T15:15",
+            "seats": ["B4"],
+        },
+    )
+
+    assert booking.booking_metadata["showId"] == "2030-01-02T15:15"
+
+
+def test_movie_booking_rejects_a_full_show():
+    service, _, _, event, _ = movie_service(seats=200)
+    metadata = {
+        "template": "theatre",
+        "showId": "2030-01-01T15:15",
+    }
+    for index in range(6):
+        service.book(
+            make_user(f"user{index}@example.com"),
+            event.id,
+            10,
+            {
+                **metadata,
+                "seats": [f"{chr(ord('A') + index)}{seat}" for seat in range(1, 11)],
+            },
+        )
+
+    with pytest.raises(ValidationError) as excinfo:
+        service.book(
+            make_user("last@example.com"),
+            event.id,
+            1,
+            {"template": "theatre", "showId": "2030-01-01T15:15", "seats": ["B4"]},
+        )
+
+    assert excinfo.value.code == "SHOW_SOLD_OUT"
+
+
+def test_movie_booking_cannot_be_cancelled_after_the_show_started():
+    service, _, _, event, clock = movie_service()
+    user = make_user()
+    booking = service.book(
+        user,
+        event.id,
+        1,
+        {
+            "template": "theatre",
+            "showId": "2030-01-01T15:15",
+            "seats": ["B4"],
+        },
+    )
+
+    clock.advance(timedelta(hours=4))
+
+    with pytest.raises(ConflictError) as excinfo:
+        service.cancel(user, booking.id)
+
+    assert excinfo.value.code == "SHOW_ALREADY_STARTED"
+    assert event.seats_available == 9

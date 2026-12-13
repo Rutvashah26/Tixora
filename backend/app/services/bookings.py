@@ -3,7 +3,12 @@ from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
-from app.booking_templates import BookingContext, validate_booking_metadata
+from app.booking_templates import (
+    BookingContext,
+    booking_start,
+    booking_unit_price,
+    validate_booking_metadata,
+)
 from app.clock import Clock
 from app.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.models import Booking, BookingStatus, Event, User
@@ -33,10 +38,6 @@ class BookingService:
             raise NotFoundError("Event not found", code="EVENT_NOT_FOUND")
 
         now = self.clock.now()
-        if event.date_time <= now:
-            raise ValidationError(
-                "Event has already started", code="EVENT_ALREADY_STARTED"
-            )
 
         context = BookingContext(
             now=now,
@@ -46,7 +47,17 @@ class BookingService:
         booking_metadata = validate_booking_metadata(
             event.category, metadata, tickets, context
         )
-        total_price = (Decimal(event.ticket_price) * tickets).quantize(Decimal("0.01"))
+
+        # A movie booking is tied to a specific show, so that showtime decides
+        # whether the ticket can still be sold — not the movie's release date.
+        show_start = booking_start(booking_metadata)
+        if show_start is None and event.date_time <= now:
+            raise ValidationError(
+                "Event has already started", code="EVENT_ALREADY_STARTED"
+            )
+
+        unit_price = booking_unit_price(event.category, booking_metadata, event.ticket_price)
+        total_price = (unit_price * tickets).quantize(Decimal("0.01"))
 
         remaining = self.events.decrement_seats(event.id, tickets)
         if remaining is None:
@@ -87,7 +98,14 @@ class BookingService:
             raise NotFoundError("Event not found", code="EVENT_NOT_FOUND")
 
         now = self.clock.now()
-        if event.date_time <= now:
+        show_start = booking_start(booking.booking_metadata)
+        if show_start is not None:
+            if show_start <= now:
+                raise ConflictError(
+                    "Cannot cancel a booking after the show has started",
+                    code="SHOW_ALREADY_STARTED",
+                )
+        elif event.date_time <= now:
             raise ConflictError(
                 "Cannot cancel a booking after the event has started",
                 code="EVENT_ALREADY_STARTED",

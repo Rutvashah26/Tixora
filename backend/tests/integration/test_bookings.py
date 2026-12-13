@@ -948,3 +948,79 @@ def test_search_filters_by_price_range(
     codes = [event["code"] for event in response.json()]
     assert cheap["code"] in codes
     assert "EVT-RICH" not in codes
+
+
+def test_availability_returns_a_seven_day_movie_board(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(
+        admin_headers(),
+        category="theatre",
+        name="The Last Horizon",
+        ticketPrice=18,
+        seatsAvailable=80,
+    )
+    headers = user_headers()
+
+    availability = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()
+
+    shows = availability["shows"]
+    assert len(shows) == 21
+    assert [show["time"] for show in shows[:3]] == [
+        "10:30 AM",
+        "3:15 PM",
+        "8:30 PM",
+    ]
+    assert [show["format"] for show in shows[:3]] == [
+        "Standard",
+        "Dolby Atmos",
+        "LUXE",
+    ]
+    assert [show["price"] for show in shows[:3]] == [18.0, 20.5, 23.0]
+    assert len({show["date"] for show in shows}) == 7
+
+
+def test_movie_booking_stores_its_showtime_and_show_price(
+    client, admin_headers, user_headers, create_event
+):
+    event = create_event(
+        admin_headers(),
+        category="theatre",
+        name="The Last Horizon",
+        ticketPrice=18,
+        seatsAvailable=80,
+    )
+    headers = user_headers()
+    shows = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()["shows"]
+    show = next(show for show in shows if not show["started"] and show["remaining"] > 0)
+
+    response = client.post(
+        f"/api/events/{event['id']}/book",
+        headers=headers,
+        json={
+            "tickets": 2,
+            "metadata": {
+                "template": "theatre",
+                "showId": show["id"],
+                "seats": ["B4", "B5"],
+            },
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    booking = response.json()
+    assert booking["totalPrice"] == show["price"] * 2
+    assert booking["metadata"]["showId"] == show["id"]
+    assert booking["metadata"]["showTime"] == show["time"]
+    assert booking["metadata"]["screen"] == "Screen 1"
+
+    refreshed = client.get(
+        f"/api/events/{event['id']}/availability", headers=headers
+    ).json()["shows"]
+    booked_show = next(item for item in refreshed if item["id"] == show["id"])
+    assert booked_show["soldSeats"] == ["B4", "B5"]
+    assert booked_show["remaining"] == show["remaining"] - 2

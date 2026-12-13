@@ -172,6 +172,42 @@ def _seed_events(session: Session) -> None:
             "ticket_price": Decimal("25.00"),
             "seats_available": 200,
         },
+        {
+            "code": "EVT-MOVIE-014",
+            "name": "The Last Horizon",
+            "venue": "Tixora Cineplex",
+            "category": EventCategory.theatre,
+            "date_time": now + timedelta(days=1),
+            "ticket_price": Decimal("18.00"),
+            "seats_available": 150,
+        },
+        {
+            "code": "EVT-MOVIE-015",
+            "name": "Monsoon Letters",
+            "venue": "Tixora Cineplex",
+            "category": EventCategory.theatre,
+            "date_time": now + timedelta(days=1),
+            "ticket_price": Decimal("16.00"),
+            "seats_available": 120,
+        },
+        {
+            "code": "EVT-MOVIE-016",
+            "name": "Neon Run",
+            "venue": "Tixora IMAX",
+            "category": EventCategory.theatre,
+            "date_time": now + timedelta(days=1),
+            "ticket_price": Decimal("24.00"),
+            "seats_available": 100,
+        },
+        {
+            "code": "EVT-MOVIE-017",
+            "name": "The Glass Orchard",
+            "venue": "Tixora Cineplex",
+            "category": EventCategory.theatre,
+            "date_time": now + timedelta(days=1),
+            "ticket_price": Decimal("14.00"),
+            "seats_available": 90,
+        },
     ]
 
     existing = set(session.scalars(select(Event.code)))

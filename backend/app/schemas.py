@@ -163,6 +163,22 @@ class PassTypeOut(APIModel):
     label: str
 
 
+class MovieShowOut(APIModel):
+    id: str
+    date: str
+    day: str
+    day_number: int
+    month: str
+    time: str
+    format: str
+    price: float
+    capacity: int
+    remaining: int
+    sold_seats: list[str]
+    started: bool
+    fast_filling: bool
+
+
 class AvailabilityOut(APIModel):
     template: EventCategory
     seats_available: int
@@ -171,6 +187,7 @@ class AvailabilityOut(APIModel):
     stands: list[StandAvailabilityOut]
     time_slots: list[TimeSlotAvailabilityOut]
     pass_types: list[PassTypeOut]
+    shows: list[MovieShowOut] = []
 
 
 class BookingOut(APIModel):

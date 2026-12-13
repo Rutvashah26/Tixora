@@ -18,7 +18,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from decimal import Decimal
 from typing import Any
 
 from app.errors import ValidationError
@@ -71,8 +72,8 @@ COMEDY_LAYOUT = SeatLayout(
     max_tickets=6,
     front_row_prefix="FRONT-",
     tiers=(
-        SeatTier("front-row", "Front-Row Tables", (("FRONT", 8),)),
-        SeatTier("standard-rows", "Standard Rows", (("STD", 24),)),
+        SeatTier("front-row", "Front-Row Tables", (("FRONT", 16),)),
+        SeatTier("standard-rows", "Standard Rows", (("STD", 70),)),
     ),
 )
 
@@ -80,6 +81,118 @@ SEAT_LAYOUTS: dict[EventCategory, SeatLayout] = {
     EventCategory.theatre: THEATRE_LAYOUT,
     EventCategory.comedy: COMEDY_LAYOUT,
 }
+
+
+# ---------------------------------------------------------------------------
+# Cinema showtimes (the theatre category is presented as "Movies")
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MovieShowSlot:
+    id: str
+    label: str
+    hour: int
+    minute: int
+    format: str
+    price_uplift: Decimal
+
+
+MOVIE_SHOW_SLOTS: tuple[MovieShowSlot, ...] = (
+    MovieShowSlot("10:30", "10:30 AM", 10, 30, "Standard", Decimal("0.00")),
+    MovieShowSlot("15:15", "3:15 PM", 15, 15, "Dolby Atmos", Decimal("2.50")),
+    MovieShowSlot("20:30", "8:30 PM", 20, 30, "LUXE", Decimal("5.00")),
+)
+
+MOVIE_WEEK_DAYS = 7
+MOVIE_SHOW_CAPACITY = 60
+MOVIE_SCREEN = "Screen 1"
+
+
+def movie_show_start(day: date, slot: MovieShowSlot) -> datetime:
+    """Start of a show in the cinema's local timezone.
+
+    Slot times are wall-clock times at the venue, so they are combined with
+    the server's local timezone instead of UTC. Comparing them with an aware
+    ``now`` still works across zones.
+    """
+
+    return datetime.combine(day, time(slot.hour, slot.minute), tzinfo=_cinema_timezone())
+
+
+def _cinema_timezone():
+    return datetime.now().astimezone().tzinfo or timezone.utc
+
+
+def _slot_for_id(slot_id: str) -> MovieShowSlot | None:
+    return next((slot for slot in MOVIE_SHOW_SLOTS if slot.id == slot_id), None)
+
+
+def parse_movie_show(
+    show_id: str, now: datetime
+) -> tuple[date, MovieShowSlot, datetime]:
+    """Parse ``YYYY-MM-DDTHH:MM`` and confirm it sits inside the booking week."""
+
+    day_part, separator, slot_id = show_id.partition("T")
+    if separator != "T":
+        raise _invalid(
+            "metadata.showId must look like 2026-12-13T15:15", "INVALID_SHOW_ID"
+        )
+    try:
+        day = date.fromisoformat(day_part)
+    except ValueError as error:
+        raise _invalid("metadata.showId has an invalid date", "INVALID_SHOW_ID") from error
+
+    slot = _slot_for_id(slot_id)
+    if slot is None:
+        raise _invalid(
+            f"'{slot_id}' is not one of today's showtimes", "INVALID_SHOW_TIME"
+        )
+
+    today = _as_utc(now).astimezone(_cinema_timezone()).date()
+    last_day = today + timedelta(days=MOVIE_WEEK_DAYS - 1)
+    if day < today or day > last_day:
+        raise _invalid(
+            "Showtimes are only bookable for the next seven days",
+            "SHOW_OUTSIDE_BOOKING_WINDOW",
+        )
+    return day, slot, movie_show_start(day, slot)
+
+
+def booking_start(metadata: Mapping[str, Any] | None) -> datetime | None:
+    """Start time of a movie show stored in booking metadata, if any."""
+
+    if not metadata:
+        return None
+    show_id = metadata.get("showId")
+    if not isinstance(show_id, str):
+        return None
+    day_part, separator, slot_id = show_id.partition("T")
+    slot = _slot_for_id(slot_id)
+    if separator != "T" or slot is None:
+        return None
+    try:
+        day = date.fromisoformat(day_part)
+    except ValueError:
+        return None
+    return movie_show_start(day, slot)
+
+
+def booking_unit_price(
+    category: EventCategory,
+    metadata: Mapping[str, Any] | None,
+    base_price: Decimal | float | str,
+) -> Decimal:
+    """Price of one ticket, including the movie-showtime format uplift."""
+
+    base = Decimal(str(base_price))
+    if category == EventCategory.theatre and metadata:
+        show_id = metadata.get("showId")
+        if isinstance(show_id, str):
+            slot = _slot_for_id(show_id.partition("T")[2])
+            if slot is not None:
+                return base + slot.price_uplift
+    return base
 
 
 # ---------------------------------------------------------------------------
@@ -285,6 +398,65 @@ def _validate_seats(
     return normalised
 
 
+def _validate_movie(
+    metadata: Mapping[str, Any],
+    tickets: int,
+    context: BookingContext | None,
+) -> dict[str, Any]:
+    """Cinema showtime validation: week window, show start, seats and capacity."""
+
+    raw_show = metadata.get("showId")
+    if raw_show is None:
+        return _validate_seats(
+            EventCategory.theatre, THEATRE_LAYOUT, metadata, tickets, context
+        )
+    if not isinstance(raw_show, str) or not raw_show.strip():
+        raise _invalid(
+            "metadata.showId must be a showtime id", "INVALID_SHOW_ID"
+        )
+
+    show_id = raw_show.strip()
+    now = context.now if context is not None else datetime.now(timezone.utc)
+    day, slot, start = parse_movie_show(show_id, now)
+    if _as_utc(now) >= start:
+        raise _invalid(
+            f"The {slot.label} show has already started", "SHOW_ALREADY_STARTED"
+        )
+
+    existing = context.existing if context is not None else ()
+    sold_tickets = sum(
+        ticket_count
+        for meta, ticket_count in existing
+        if meta.get("showId") == show_id
+    )
+    if sold_tickets + tickets > MOVIE_SHOW_CAPACITY:
+        raise _invalid(
+            f"This show only has {max(MOVIE_SHOW_CAPACITY - sold_tickets, 0)} seat(s) left",
+            "SHOW_SOLD_OUT",
+        )
+
+    show_bookings = tuple(
+        (meta, ticket_count)
+        for meta, ticket_count in existing
+        if meta.get("showId") == show_id
+    )
+    show_context = BookingContext(
+        now=now,
+        event_datetime=context.event_datetime if context is not None else start,
+        existing=show_bookings,
+    )
+    normalised = _validate_seats(
+        EventCategory.theatre, THEATRE_LAYOUT, metadata, tickets, show_context
+    )
+    normalised["showId"] = show_id
+    normalised["showDate"] = day.isoformat()
+    normalised["showTime"] = slot.label
+    normalised["showStart"] = start.isoformat()
+    normalised["format"] = slot.format
+    normalised["screen"] = MOVIE_SCREEN
+    return normalised
+
+
 def _validate_zone(
     metadata: Mapping[str, Any],
     tickets: int,
@@ -450,6 +622,8 @@ def validate_booking_metadata(
 
     layout = _seat_layout(category)
     if layout is not None:
+        if category == EventCategory.theatre:
+            return _validate_movie(normalised, tickets, context)
         return _validate_seats(category, layout, normalised, tickets, context)
     if category == EventCategory.concert:
         return _validate_zone(normalised, tickets, context)
@@ -538,6 +712,54 @@ def _time_slot_availability(
     return result
 
 
+def _movie_shows(event, existing: Sequence[tuple[Mapping[str, Any], int]], now: datetime) -> list[dict[str, Any]]:
+    """The next seven days of showtimes with their own seats and prices."""
+
+    today = _as_utc(now).astimezone(_cinema_timezone()).date()
+    base_price = Decimal(str(event.ticket_price))
+    result: list[dict[str, Any]] = []
+    for offset in range(MOVIE_WEEK_DAYS):
+        day = today + timedelta(days=offset)
+        for slot in MOVIE_SHOW_SLOTS:
+            show_id = f"{day.isoformat()}T{slot.id}"
+            start = movie_show_start(day, slot)
+            sold_tickets = sum(
+                tickets for meta, tickets in existing if meta.get("showId") == show_id
+            )
+            seats: set[str] = set()
+            for meta, _tickets in existing:
+                if meta.get("showId") != show_id:
+                    continue
+                raw = meta.get("seats")
+                if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
+                    seats.update(str(seat) for seat in raw)
+            remaining = max(
+                0,
+                min(
+                    MOVIE_SHOW_CAPACITY - sold_tickets,
+                    event.seats_available,
+                ),
+            )
+            result.append(
+                {
+                    "id": show_id,
+                    "date": day.isoformat(),
+                    "day": day.strftime("%a"),
+                    "dayNumber": day.day,
+                    "month": day.strftime("%b"),
+                    "time": slot.label,
+                    "format": slot.format,
+                    "price": float(base_price + slot.price_uplift),
+                    "capacity": MOVIE_SHOW_CAPACITY,
+                    "remaining": remaining,
+                    "soldSeats": sorted(seats),
+                    "started": start <= _as_utc(now),
+                    "fastFilling": 0 < remaining <= 10,
+                }
+            )
+    return result
+
+
 def build_availability(
     event,
     existing: Sequence[tuple[Mapping[str, Any], int]],
@@ -549,6 +771,7 @@ def build_availability(
     stands: list[dict[str, Any]] = []
     slots: list[dict[str, Any]] = []
     pass_types: list[dict[str, str]] = []
+    shows: list[dict[str, Any]] = []
 
     if category in SEAT_LAYOUTS:
         seats: set[str] = set()
@@ -557,6 +780,8 @@ def build_availability(
             if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
                 seats.update(str(seat) for seat in raw)
         sold_seats = sorted(seats)
+        if category == EventCategory.theatre:
+            shows = _movie_shows(event, existing, now)
     elif category == EventCategory.concert:
         zones = _zone_availability(event, existing)
     elif category == EventCategory.sports:
@@ -574,4 +799,5 @@ def build_availability(
         "stands": stands,
         "timeSlots": slots,
         "passTypes": pass_types,
+        "shows": shows,
     }
