@@ -35,10 +35,10 @@ the React SPA mirrors those rules in the UI.
 | Auth | Register, log in, JWT bearer auth, role-based access (`user` / `admin`), bcrypt password hashing |
 | Events | Admin create / update / delete, unique event codes, upcoming list sorted by date, add seats |
 | Search | One name-or-venue query (partial, case-insensitive) that refreshes live as you type, plus category, date range (past dates blocked) and min/max price |
-| Booking | Live availability per category: theatre/comedy seat maps, concert zones, sports stands + tiers, festival/exhibition time slots, conference passes, plus quantity-only fallback, live total, low-seat warning, atomic seat decrement, price snapshot |
+| Booking | Live availability per category: cinema showtimes + seat maps, comedy seat maps, concert zones, sports stands + tiers, festival/exhibition time slots, conference passes, plus quantity-only fallback, live total, low-seat warning, atomic seat decrement, price snapshot |
 | My bookings | Newest-first list with event summary, seat/zone/stand/slot/pass metadata badges, status and cancellation |
-| Cancellation | Owner only, before the event starts, exactly once, seats and category capacity restored |
-| UX | Dark glassmorphism theme with a seven-link category navbar, atmospheric hero, responsive mobile-first layout, loading skeletons, toasts, inline validation, empty/error states, accessible dialogs |
+| Cancellation | Owner only, before the event (or booked cinema show) starts, exactly once, seats and category capacity restored |
+| UX | Light editorial theme (warm paper, Instrument Serif accents, Inter) with a movie-first layout, category chips, atmospheric hero, responsive mobile-first design, loading skeletons, toasts, inline validation, empty/error states and accessible dialogs |
 
 ---
 
@@ -65,7 +65,8 @@ frontend/
   src/api/          Fetch client and shared types (including availability)
   src/context/      Auth and toast providers
   src/components/   Layout, guards, event card, search, dialogs and booking modal orchestrator
-  src/components/booking/ Seat map, zone/stand, time slot and standard booking templates
+  src/components/booking/ Shared seat picker, actions, ticket stepper and category booking templates
+  src/components/movies/ Movie poster art, showtime board and the three-step movie booking flow
   src/pages/        Login, Register, Home, My bookings, Admin
   src/lib/          Formatting, seat layouts, metadata labels and availability helpers
 ```
@@ -126,7 +127,7 @@ uvicorn app.main:app --reload
 - API: <http://127.0.0.1:8000>
 - Interactive docs: <http://127.0.0.1:8000/docs>
 - Seeded admin: `admin@example.com` / `AdminPass123!` (from `.env`)
-- Seeded demo events: 15 upcoming events across all seven categories
+- Seeded demo events: 17 upcoming events across all seven categories
 
 ### 3. Frontend
 
@@ -196,13 +197,14 @@ curl -X POST http://127.0.0.1:8000/api/events/<event-id>/book \
 
 The booking response (and `/api/bookings/me`) echoes the stored `metadata`, or `null` when the
 request omitted it. `GET /api/events/:id/availability` powers the modal and returns live
-`soldSeats`, `zones`, `stands` (with nested `tiers`), `timeSlots` and `passTypes` for the event's
-template. Availability counts confirmed bookings only, so cancelling immediately frees inventory.
+`soldSeats`, `zones`, `stands` (with nested `tiers`), `timeSlots`, `passTypes` and — for the
+Movies category — a `shows` board for the next seven days. Availability counts confirmed
+bookings only, so cancelling immediately frees inventory.
 
 | Category | Template | Selection | Limits |
 |----------|----------|-----------|--------|
-| Theatre | `theatre` | Orchestra A–C (12), Grand Circle D–F (14), Royal Balcony G–H (10) | 10 tickets; one unique seat per ticket |
-| Comedy | `comedy` | Front-Row Tables `FRONT-1..8`, Standard Rows `STD-1..24` | 6 tickets; front-row tables need 2 or 4 |
+| Movies | `theatre` | Three shows a day (10:30 AM, 3:15 PM, 8:30 PM) for seven days, each with its own seat map and format price | 10 tickets per booking; 60 seats per show; started shows and days outside the week are rejected |
+| Comedy | `comedy` | Front-Row Tables `FRONT-1..16`, Standard Rows `STD-1..70` | 6 tickets; front-row tables need 2 or 4 |
 | Concert | `concert` | `zone`: `fan_pit`, `ga_floor`, `vip_lounge`, `seated_balcony` | One zone per booking; Fan Pit needs `standingOnly: true` |
 | Sports | `sports` | `stand` (north/south/east/west) + `tier` (lower/upper) | 8 tickets; tier capacity 20 |
 | Festival | `festival` | `timeSlot`: `morning`, `afternoon`, `evening`, `all-day` | Slot capacity 20 (all-day 30); started slots rejected |
@@ -210,9 +212,16 @@ template. Availability counts confirmed bookings only, so cancelling immediately
 | Conference | `conference` | `passType` (`general`, `keynote`, `student`) + `attendeeName` | 20 tickets; `organization` optional |
 | Anything else | the category value | Quantity stepper + optional `note` | Falls back to the plain quantity flow |
 
+Cinema showtimes are wall-clock times at the venue. A `showId` is `YYYY-MM-DDTHH:MM` (for example
+`2026-12-13T20:30`), and each show keeps its own sold-seat set, so the same physical seat can be
+sold again for a later show. Prices come from the event price plus the format uplift: Standard +$0,
+Dolby Atmos +$2.50, LUXE +$5. Requests that omit `showId` keep the legacy theatre seat-map behaviour
+for older clients.
+
 Example payloads:
 
 ```json
+{"tickets": 2, "metadata": {"template": "theatre", "showId": "2026-12-13T20:30", "seats": ["B4", "B5"]}}
 {"tickets": 2, "metadata": {"template": "concert", "zone": "fan_pit", "standingOnly": true}}
 {"tickets": 2, "metadata": {"template": "sports", "stand": "north", "tier": "upper"}}
 {"tickets": 2, "metadata": {"template": "festival", "timeSlot": "evening"}}
@@ -231,19 +240,23 @@ Captured from the running SPA against the seeded PostgreSQL database
 
 | Sign in | Events grid |
 |---------|-------------|
-| <img src="docs/screenshots/01-login.png" alt="Sign in page" width="420"> | <img src="docs/screenshots/02-home.png" alt="Explore the events grid with search filters" width="420"> |
+| <img src="docs/screenshots/01-login.png" alt="Light editorial sign-in page" width="420"> | <img src="docs/screenshots/02-home.png" alt="Effortless Event Booking hero with category chips and live search" width="420"> |
 
-| Booking modal | After booking |
-|---------------|---------------|
-| <img src="docs/screenshots/03-booking-modal.png" alt="Booking modal with category seat map, ticket counter and live total" width="420"> | <img src="docs/screenshots/04-home-after-booking.png" alt="Event seats reduced and success toast" width="420"> |
+| Movie showtimes | Cinema seat map |
+|-----------------|-----------------|
+| <img src="docs/screenshots/11-showtimes.png" alt="Seven-day showtime board with formats, per-show prices and started shows disabled" width="420"> | <img src="docs/screenshots/03-booking-modal.png" alt="Per-show cinema seat map with ticket counter and live total" width="420"> |
 
-| My bookings | Admin panel |
-|-------------|-------------|
-| <img src="docs/screenshots/05-my-bookings.png" alt="My bookings list with seat, zone, stand, slot and pass metadata badges" width="420"> | <img src="docs/screenshots/06-admin.png" alt="Admin event management table" width="420"> |
+| After booking | My bookings |
+|---------------|-------------|
+| <img src="docs/screenshots/04-home-after-booking.png" alt="Seats reduced and success toast after booking" width="420"> | <img src="docs/screenshots/05-my-bookings.png" alt="My bookings list with movie poster, showtime and seat badges" width="420"> |
+
+| Admin panel |
+|-------------|
+| <img src="docs/screenshots/06-admin.png" alt="Admin event management table in the light theme" width="720"> |
 
 | Combined name-or-venue search |
 |-------------------------------|
-| <img src="docs/screenshots/08-search-results.png" alt="Searching by venue returns matching events" width="720"> |
+| <img src="docs/screenshots/08-search-results.png" alt="Searching by name returns matching events" width="720"> |
 
 | Delete confirmation |
 |---------------------|
@@ -273,7 +286,7 @@ Captured from the running SPA against the seeded PostgreSQL database
 | BR-10/11 | Cancel sets status, restores seats once | Row lock + status guard; double cancel is 409 |
 | BR-12 | Admin-only management | `require_admin` dependency; 403 for normal users |
 | BR-13 | Optional category booking metadata | Nullable JSON `booking_metadata`; template/category, seat/zone/stand/tier/slot/pass validation before seat deduction; 400 with a specific code on failure |
-| BR-14 | Live availability | `GET /api/events/:id/availability` reports sold seats, zone/stand/tier/slot remaining capacity and whether a slot has started |
+| BR-14 | Live availability | `GET /api/events/:id/availability` reports sold seats, zone/stand/tier/slot remaining capacity, whether a slot has started and a seven-day cinema showtime board with per-show seats and prices |
 
 Decisions for the PRD's ambiguities:
 
@@ -286,8 +299,10 @@ Decisions for the PRD's ambiguities:
 - **Concurrency:** seat decrement is a single conditional SQL `UPDATE ... RETURNING`, so two
   simultaneous bookings for the last seat cannot oversell. Covered by a threaded integration test
   against PostgreSQL.
-- **Time zones:** all datetimes are stored and compared in UTC; the SPA renders them in the
-  browser's local time zone.
+- **Time zones:** event datetimes are stored and compared in UTC, and the SPA renders them in the
+  browser's local time zone. Cinema showtimes are venue wall-clock times (`showId` carries no
+  offset); the backend builds their start time in the cinema's local timezone so "started" checks
+  match the times shown on the board.
 - **Event starting exactly now:** treated as started (`dateTime <= now`).
 - **Sold-out events:** still listed, but the Book button is disabled with a clear "Sold out" label.
 - **Booking metadata:** optional for backward compatibility. When present, the template must match
@@ -323,30 +338,31 @@ Coverage areas:
   user's booking, price edits after booking, duplicate codes on create/update, live availability,
   and concurrent bookings for the last seat.
 - **Frontend:** disabled Book states, availability loading/retry, all four booking templates,
-  theatre/comedy seat maps, concert standing acknowledgement, sports stand/tier, time slots,
-  conference passes, metadata badges, admin-only navigation, date/availability helpers, and
-  debounced search-as-you-type.
+  cinema showtime window and seat maps, comedy seat maps, concert standing acknowledgement,
+  sports stand/tier, time slots, conference passes, metadata badges, admin-only navigation,
+  date/availability helpers, and debounced search-as-you-type.
 
 <!-- TEST-REPORT -->
 
 ### Test report
 
-Last verified run: **2026-12-12** · Python 3.14 · Node 24 · PostgreSQL 19.
+Last verified run: **2026-12-13** · Python 3.14 · Node 24 · PostgreSQL 19.
 
 | Suite | Tests | Result |
 |-------|-------|--------|
-| Backend unit (services + fake repositories) | 71 | ✅ 71 passed |
-| Backend integration (FastAPI + real PostgreSQL) | 116 | ✅ 116 passed |
-| Frontend (Vitest + React Testing Library) | 57 | ✅ 57 passed |
-| **Total** | **244** | **✅ all green** |
+| Backend unit (services + fake repositories) | 84 | ✅ 84 passed |
+| Backend integration (FastAPI + real PostgreSQL) | 118 | ✅ 118 passed |
+| Frontend (Vitest + React Testing Library) | 61 | ✅ 61 passed |
+| **Total** | **263** | **✅ all green** |
 
 ```
 tests/integration/test_auth.py ............ 16
-tests/integration/test_bookings.py ......... 51
+tests/integration/test_bookings.py ......... 53
 tests/integration/test_events.py ........... 49
 tests/unit/test_auth_service.py ............. 7
-tests/unit/test_booking_service.py ......... 53
+tests/unit/test_booking_service.py ......... 61
 tests/unit/test_event_service.py ........... 11
+tests/unit/test_movie_availability.py ....... 5
 ```
 
 Backend statement coverage (`pytest --cov=app`): **93% across all of `app/`** (96% when the
@@ -372,7 +388,7 @@ seat and asserts exactly one succeeds (`confirmed`) and the other gets `INSUFFIC
 1. Register a user, confirm you land on the events grid.
 2. Search by name or venue, narrow by category and date range, then reset.
 3. Book 2 tickets from a plain event; verify seats left drop by 2 and the total matches price × tickets.
-4. Open a theatre/comedy event, pick specific seats, and verify sold seats are disabled and released after cancellation.
+4. Open a movie, choose a day and showtime, pick specific seats, and verify sold seats are disabled and released after cancellation. Repeat with a comedy event's front-row tables and standard rows.
 5. Try a concert Fan Pit (standing acknowledgement), sports stand/tier, festival time slot and conference pass; verify each modal and its server-side constraints.
 6. Change the event price as admin; verify your booking total is unchanged.
 7. Cancel a booking; verify seats/zones/slots return and the button disappears.
