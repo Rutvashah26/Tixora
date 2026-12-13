@@ -20,10 +20,11 @@ describe('SearchFilters', () => {
       'All',
       'Concert',
       'Sports',
-      'Theatre',
+      'Movies',
       'Conference',
       'Comedy',
       'Festival',
+      'Exhibition',
     ]) {
       expect(screen.getByRole('button', { name: tab })).toBeInTheDocument()
     }
@@ -66,7 +67,7 @@ describe('SearchFilters', () => {
     const { onReset, user } = setup()
 
     await user.type(screen.getByLabelText('Name or venue'), 'rock')
-    await user.click(screen.getByRole('button', { name: 'Theatre' }))
+    await user.click(screen.getByRole('button', { name: 'Movies' }))
     fireEvent.change(screen.getByLabelText('From date'), {
       target: { value: '2030-02-01' },
     })

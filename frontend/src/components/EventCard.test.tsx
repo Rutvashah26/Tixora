@@ -44,7 +44,7 @@ describe('EventCard book button states', () => {
   it('draws attention to low seat counts', () => {
     renderCard({ seatsAvailable: 18 })
 
-    expect(screen.getByText('Only 18 seats left')).toHaveClass('text-amber-300')
+    expect(screen.getByText('Only 18 seats left')).toHaveClass('text-amber-700')
   })
 
   it('keeps normal seat counts quiet', () => {
@@ -56,6 +56,6 @@ describe('EventCard book button states', () => {
   it('badges the newer categories', () => {
     renderCard({ category: 'comedy' })
 
-    expect(screen.getByText('Comedy')).toHaveClass('text-rose-200')
+    expect(screen.getByText('Comedy')).toHaveClass('text-rose-700')
   })
 })

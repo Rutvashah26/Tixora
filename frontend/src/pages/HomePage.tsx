@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   CalendarX2,
   MapPin,
-  Sparkles,
   Wallet,
 } from 'lucide-react'
 import BookingModal from '../components/BookingModal'
@@ -35,7 +34,7 @@ function Typewriter({ text }: { text: string }) {
   return (
     <span aria-label={text}>
       {shown}
-      <span aria-hidden="true" className="typewriter-caret ml-0.5 text-cyan-300">
+      <span aria-hidden="true" className="typewriter-caret ml-0.5 text-[#111115]">
         |
       </span>
     </span>
@@ -150,31 +149,102 @@ export default function HomePage() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden">
-        <img
-          src="/hero-concert.jpg"
-          alt=""
+      <section className="landing-hero relative isolate mx-2 mt-1 flex min-h-[660px] flex-col overflow-hidden rounded-[28px] border border-white/60 shadow-[0_40px_100px_-60px_rgba(46,34,68,0.5)] sm:mx-3 sm:min-h-[calc(100svh-9.25rem)]">
+        {/* Layered misty mountain range */}
+        <svg
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-60"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/70 to-ink" />
-        <div className="absolute inset-0 bg-[radial-gradient(50rem_30rem_at_50%_-10%,rgb(34_211_238/0.18),transparent_70%)]" />
+          viewBox="0 0 1440 480"
+          preserveAspectRatio="xMidYMax slice"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[82%] w-full select-none"
+        >
+          <defs>
+            <linearGradient id="homeMtnSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
+              <stop offset="100%" stopColor="#fdfbf9" stopOpacity="0.55" />
+            </linearGradient>
+            <linearGradient id="homeMtnBack" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#c7bdd2" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="#f2eaee" stopOpacity="0.05" />
+            </linearGradient>
+            <linearGradient id="homeMtnMid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#a89fb8" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="#f6efe9" stopOpacity="0.12" />
+            </linearGradient>
+            <linearGradient id="homeMtnFront" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#8f88a3" stopOpacity="0.55" />
+              <stop offset="58%" stopColor="#d9d2dc" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="#fbf8f6" stopOpacity="0.95" />
+            </linearGradient>
+            <linearGradient id="homeMistWash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#fbf8f5" stopOpacity="0" />
+              <stop offset="55%" stopColor="#fbf8f5" stopOpacity="0.7" />
+              <stop offset="100%" stopColor="#fcfaf8" stopOpacity="1" />
+            </linearGradient>
+            <filter id="homeMtnSoft" x="-10%" y="-10%" width="120%" height="130%">
+              <feGaussianBlur stdDeviation="9" />
+            </filter>
+            <filter id="homeMtnSoftMid" x="-10%" y="-10%" width="120%" height="130%">
+              <feGaussianBlur stdDeviation="4" />
+            </filter>
+          </defs>
+          <rect x="0" y="0" width="1440" height="480" fill="url(#homeMtnSky)" />
+          <path
+            d="M0,300 L120,236 L212,270 L330,156 L424,234 L520,118 L612,226 L704,88 L792,232 L902,166 L1012,250 L1132,148 L1252,236 L1352,184 L1440,228 L1440,480 L0,480 Z"
+            fill="url(#homeMtnBack)"
+            filter="url(#homeMtnSoft)"
+          />
+          <path
+            d="M0,352 L112,286 L232,322 L332,238 L432,302 L542,204 L642,292 L762,178 L862,280 L982,218 L1102,300 L1212,230 L1332,296 L1440,236 L1440,480 L0,480 Z"
+            fill="url(#homeMtnMid)"
+            filter="url(#homeMtnSoftMid)"
+          />
+          <path
+            d="M0,388 L132,320 L252,358 L362,284 L472,344 L582,270 L702,350 L822,274 L942,340 L1062,280 L1182,344 L1302,294 L1440,330 L1440,480 L0,480 Z"
+            fill="url(#homeMtnFront)"
+          />
+          <ellipse cx="250" cy="362" rx="350" ry="64" fill="#fdfaf7" opacity="0.7" />
+          <ellipse cx="760" cy="378" rx="440" ry="74" fill="#fdfaf7" opacity="0.82" />
+          <ellipse cx="1230" cy="364" rx="330" ry="64" fill="#fdfaf7" opacity="0.74" />
+          <rect x="0" y="250" width="1440" height="230" fill="url(#homeMistWash)" />
+        </svg>
 
-        <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-14 sm:px-6 lg:pt-20">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/30 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-200">
-              <Sparkles className="h-3.5 w-3.5" />
-              Live seats · instant booking
+        <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 pb-6 pt-12 text-center sm:px-8 sm:pt-16">
+          <h1 className="max-w-4xl text-[clamp(2.35rem,7vw,4.35rem)] font-medium leading-[1.04] tracking-[-0.035em] text-[#141418]">
+            <span>Effortless</span>
+            <span className="hero-badge-tile mx-1.5 sm:mx-3" aria-hidden="true">
+              <svg viewBox="0 0 36 36" className="h-6 w-6">
+                <defs>
+                  <linearGradient id="heroWindowSky" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#8ecdf4" />
+                    <stop offset="55%" stopColor="#bfe3f8" />
+                    <stop offset="100%" stopColor="#f0d8f7" />
+                  </linearGradient>
+                </defs>
+                <rect x="3" y="3" width="30" height="30" rx="9" fill="url(#heroWindowSky)" />
+                <path
+                  d="M7 24 Q14 17 21 21 T31 18 L31 30 Q31 32 29 32 L7 32 Q5 32 5 30 Z"
+                  fill="#ffffff"
+                  opacity="0.75"
+                />
+                <path
+                  d="M12 13.5h12a1 1 0 0 1 1 1v1.2a1.9 1.9 0 0 0 0 3.8v1.2a1 1 0 0 1-1 1H12a1 1 0 0 1-1-1v-1.2a1.9 1.9 0 0 0 0-3.8v-1.2a1 1 0 0 1 1-1Z"
+                  fill="#111115"
+                  opacity="0.9"
+                />
+              </svg>
             </span>
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl">
-              Book Concerts, Sports, Theatre, Comedy &amp; More
-            </h1>
-            <p className="mx-auto mt-4 min-h-6 max-w-2xl text-base text-slate-300 sm:text-lg">
-              <Typewriter text={HERO_TEXT} />
-            </p>
-          </div>
+            <span className="font-editorial inline-block font-normal italic tracking-[-0.01em] whitespace-nowrap">
+              Event Booking,
+            </span>
+            <br />
+            <span>Smarter Nights Out</span>
+          </h1>
 
-          <div className="mt-9">
+          <p className="mt-4 min-h-6 max-w-2xl text-sm text-[#5d5a66] sm:text-base">
+            <Typewriter text={HERO_TEXT} />
+          </p>
+
+          <div className="mt-9 w-full max-w-4xl text-left">
             <SearchFilters
               key={`${navCategory}-${resetNonce}`}
               initialCategory={navCategory}
@@ -186,39 +256,60 @@ export default function HomePage() {
             />
           </div>
         </div>
+
+        <div className="relative z-10 mt-auto flex flex-wrap items-center justify-center gap-x-9 gap-y-2 px-6 pb-6 text-[12px] font-semibold uppercase tracking-[0.2em] text-[#5b5566]/45 select-none sm:gap-x-12 sm:pb-8 sm:text-[13px]">
+          <span>MSG Arena</span>
+          <span className="font-editorial text-base italic lowercase tracking-normal">Broadway</span>
+          <span>Wembley</span>
+          <span className="font-editorial text-base italic tracking-normal">Coachella</span>
+          <span>O2 London</span>
+          <span>Red Rocks</span>
+        </div>
       </section>
 
       <div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6">
-        <div className="grid gap-3 py-8 sm:grid-cols-3">
-          {perks.map(({ icon: Icon, title, copy }) => (
-            <div key={title} className="glass-card flex items-start gap-3 p-4">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300">
-                <Icon className="h-4.5 w-4.5" strokeWidth={1.8} />
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-white">{title}</p>
-                <p className="mt-0.5 text-xs text-slate-400">{copy}</p>
+        <div className="grid gap-3 pt-10 sm:grid-cols-3">
+          {perks.map(({ icon: Icon, title, copy }, idx) => {
+            const tint =
+              idx === 0
+                ? 'bg-[#f1ebf5]'
+                : idx === 1
+                  ? 'bg-[#f6ece7]'
+                  : 'bg-[#eaeef6]'
+            return (
+              <div key={title} className="glass-card flex items-start gap-3 p-4">
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tint} text-[#2b2638]`}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.8} />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[#141418]">{title}</p>
+                  <p className="mt-0.5 text-xs text-[#6c6a75]">{copy}</p>
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
 
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 pt-9">
           <div>
-            <h2 className="text-2xl font-bold text-white">Upcoming events</h2>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-400">
-              <MapPin className="h-3.5 w-3.5 text-cyan-300" />
+            <h2 className="text-2xl font-semibold tracking-tight text-[#141418] sm:text-3xl">
+              Upcoming <span className="font-editorial italic font-normal">events</span>
+            </h2>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-[#6c6a75]">
+              <MapPin className="h-3.5 w-3.5 text-[#3b3844]" />
               {hasFilters ? 'Search results' : 'Hand-picked nights out near you.'}
             </p>
           </div>
           {!loading && (
-            <p className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
+            <p className="rounded-full border border-black/10 bg-white px-3.5 py-1 text-xs font-medium text-[#3b3844] shadow-xs">
               {visibleEvents.length} event{visibleEvents.length === 1 ? '' : 's'}
             </p>
           )}
         </div>
 
-        <div className="mt-5 space-y-4">
+        <div className="mt-6 space-y-4">
           {error && (
             <ErrorBanner
               message={error}

@@ -31,14 +31,14 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex items-center justify-center rounded-xl bg-rose-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:bg-slate-700"
+            className="inline-flex items-center justify-center rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
           >
             {busy ? 'Working…' : confirmLabel}
           </button>
         </>
       }
     >
-      <p className="text-sm text-slate-300">{message}</p>
+      <p className="text-sm text-[#5d5a66]">{message}</p>
     </Modal>
   )
 }

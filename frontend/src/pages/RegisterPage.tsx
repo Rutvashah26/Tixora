@@ -58,17 +58,17 @@ export default function RegisterPage() {
         className="pointer-events-none absolute inset-x-8 top-1/4 h-64 rounded-full bg-teal-500/10 blur-3xl"
       />
       <div className="glass-panel relative p-6 sm:p-8">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-300">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#eef1f7] text-[#3b4661]">
           <Sparkles className="h-5 w-5" />
         </span>
-        <h1 className="mt-4 text-2xl font-bold text-white">Create an account</h1>
-        <p className="mt-1 text-sm text-slate-400">It takes less than a minute.</p>
+        <h1 className="mt-4 text-2xl font-bold text-[#141418]">Create an account</h1>
+        <p className="mt-1 text-sm text-[#6c6a75]">It takes less than a minute.</p>
 
         <form onSubmit={submit} noValidate className="mt-6 space-y-4">
           {errors.form && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-100"
+              className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700"
             >
               {errors.form}
             </div>
@@ -111,9 +111,12 @@ export default function RegisterPage() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-slate-400">
+        <p className="mt-5 text-center text-sm text-[#6c6a75]">
           Already registered?{' '}
-          <Link to="/login" className="font-semibold text-cyan-300 hover:text-cyan-200">
+          <Link
+            to="/login"
+            className="font-semibold text-[#111115] underline decoration-black/20 underline-offset-2 hover:decoration-black/60"
+          >
             Sign in
           </Link>
         </p>

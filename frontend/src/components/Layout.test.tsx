@@ -51,10 +51,11 @@ describe('admin navigation visibility', () => {
       'All Events',
       'Concerts',
       'Sports',
-      'Theatre',
+      'Movies',
       'Conferences',
       'Comedy',
       'Festivals',
+      'Exhibitions',
     ]) {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
     }

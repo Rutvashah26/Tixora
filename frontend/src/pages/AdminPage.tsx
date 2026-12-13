@@ -138,9 +138,13 @@ export default function AdminPage() {
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-10 sm:px-6">
       <section className="glass-panel flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-cyan-300">Control room</p>
-          <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">Admin panel</h1>
-          <p className="mt-1 text-sm text-slate-400">Manage events and seat inventory.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9a94a6]">
+            Control room
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#141418] sm:text-3xl">
+            Admin <span className="font-editorial italic font-normal">panel</span>
+          </h1>
+          <p className="mt-1 text-sm text-[#6c6a75]">Manage events and seat inventory.</p>
         </div>
         <button type="button" onClick={openCreate} className="btn-primary">
           <Plus className="h-4 w-4" />
@@ -150,16 +154,16 @@ export default function AdminPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="glass-card p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Events</p>
-          <p className="mt-1 text-2xl font-bold text-white">{events.length}</p>
+          <p className="text-xs uppercase tracking-wide text-[#9a94a6]">Events</p>
+          <p className="mt-1 text-2xl font-semibold text-[#141418]">{events.length}</p>
         </div>
         <div className="glass-card p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Seats available</p>
-          <p className="mt-1 text-2xl font-bold text-cyan-300">{totalSeats}</p>
+          <p className="text-xs uppercase tracking-wide text-[#9a94a6]">Seats available</p>
+          <p className="mt-1 text-2xl font-semibold text-[#141418]">{totalSeats}</p>
         </div>
         <div className="glass-card p-4">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Low inventory</p>
-          <p className="mt-1 text-2xl font-bold text-amber-300">{lowSeatEvents.length}</p>
+          <p className="text-xs uppercase tracking-wide text-[#9a94a6]">Low inventory</p>
+          <p className="mt-1 text-2xl font-semibold text-amber-600">{lowSeatEvents.length}</p>
         </div>
       </div>
 
@@ -182,8 +186,8 @@ export default function AdminPage() {
         />
       ) : (
         <div className="glass-panel overflow-x-auto">
-          <table className="min-w-full divide-y divide-white/10 text-sm">
-            <thead className="bg-white/[0.03] text-left text-[11px] uppercase tracking-wide text-slate-400">
+          <table className="min-w-full divide-y divide-black/8 text-sm">
+            <thead className="bg-[#faf8f9] text-left text-[11px] uppercase tracking-wide text-[#8b8695]">
               <tr>
                 <th scope="col" className="px-4 py-3">Event</th>
                 <th scope="col" className="px-4 py-3">When</th>
@@ -193,31 +197,31 @@ export default function AdminPage() {
                 <th scope="col" className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-black/8">
               {events.map((event) => (
-                <tr key={event.id} className="transition hover:bg-white/[0.03]">
+                <tr key={event.id} className="transition hover:bg-black/[0.02]">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-white">{event.name}</p>
-                    <p className="font-mono text-[11px] text-slate-500">
+                    <p className="font-semibold text-[#141418]">{event.name}</p>
+                    <p className="font-mono text-[11px] text-[#9a94a6]">
                       {event.code} · {categoryLabel(event.category)}
                     </p>
                   </td>
                   <td
-                    className={`px-4 py-3 ${hasStarted(event.dateTime) ? 'text-slate-500' : 'text-slate-300'}`}
+                    className={`px-4 py-3 ${hasStarted(event.dateTime) ? 'text-[#b3aebd]' : 'text-[#4b4654]'}`}
                   >
                     {formatDateTime(event.dateTime)}
                   </td>
-                  <td className="px-4 py-3 text-slate-300">{event.venue}</td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-100">
+                  <td className="px-4 py-3 text-[#4b4654]">{event.venue}</td>
+                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#2c2a32]">
                     {formatMoney(event.ticketPrice)}
                   </td>
                   <td
                     className={`px-4 py-3 text-right font-semibold ${
                       event.seatsAvailable === 0
-                        ? 'text-rose-300'
+                        ? 'text-rose-600'
                         : event.seatsAvailable < 20
-                          ? 'text-amber-300'
-                          : 'text-slate-100'
+                          ? 'text-amber-600'
+                          : 'text-[#2c2a32]'
                     }`}
                   >
                     {event.seatsAvailable}
@@ -231,7 +235,7 @@ export default function AdminPage() {
                           setSeatAmount('10')
                           setSeatError(null)
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+                        className="inline-flex items-center gap-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-xs font-medium text-[#4b4654] shadow-xs transition hover:border-black/20 hover:text-[#111115]"
                       >
                         <CalendarPlus className="h-3.5 w-3.5" />
                         Seats
@@ -239,7 +243,7 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(event)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-1.5 text-xs font-medium text-cyan-200 transition hover:bg-cyan-400/20"
+                        className="inline-flex items-center gap-1 rounded-lg border border-black/10 bg-[#f4f1fb] px-2.5 py-1.5 text-xs font-medium text-[#4b387a] transition hover:bg-[#ebe5f7]"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         Edit
@@ -247,7 +251,7 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => setDeleting(event)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-200 transition hover:bg-rose-500/20"
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Delete
@@ -308,7 +312,7 @@ export default function AdminPage() {
           </>
         }
       >
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-[#6c6a75]">
           Currently {seatTarget?.seatsAvailable ?? 0} seats available.
         </p>
         <Field

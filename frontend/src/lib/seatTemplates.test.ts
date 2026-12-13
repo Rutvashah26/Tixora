@@ -52,9 +52,9 @@ describe('seat templates', () => {
       'Standard Rows',
     ])
     const seats = seatRows(template).flatMap((row) => row.seats)
-    expect(seats).toHaveLength(32)
+    expect(seats).toHaveLength(86)
     expect(seats).toEqual(
-      expect.arrayContaining(['FRONT-1', 'FRONT-8', 'STD-1', 'STD-24']),
+      expect.arrayContaining(['FRONT-1', 'FRONT-16', 'STD-1', 'STD-70']),
     )
   })
 

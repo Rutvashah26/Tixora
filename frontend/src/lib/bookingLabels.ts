@@ -61,7 +61,40 @@ export interface MetadataSummary {
   attendee?: string
   organization?: string
   note?: string
+  show?: string
   generalAdmission: boolean
+}
+
+function movieShowLabel(metadata: BookingMetadata): string | undefined {
+  if (!metadata.showTime) return undefined
+  const bits: string[] = []
+  if (metadata.showDate) {
+    const parsed = new Date(`${metadata.showDate}T00:00:00`)
+    if (!Number.isNaN(parsed.getTime())) {
+      bits.push(
+        parsed.toLocaleDateString(undefined, {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+        }),
+      )
+    }
+  }
+  bits.push(metadata.showTime)
+  if (metadata.format) bits.push(metadata.format)
+  return bits.join(' · ')
+}
+
+/** Start of the booked show (cinema) or null for other bookings. */
+export function bookingShowStart(metadata: BookingMetadata | null): Date | null {
+  if (!metadata) return null
+  if (metadata.showStart) {
+    const parsed = new Date(metadata.showStart)
+    if (!Number.isNaN(parsed.getTime())) return parsed
+  }
+  if (!metadata.showId) return null
+  const parsed = new Date(`${metadata.showId}:00`)
+  return Number.isNaN(parsed.getTime()) ? null : parsed
 }
 
 /** Normalise stored metadata into display-friendly values. */
@@ -80,6 +113,7 @@ export function summariseMetadata(metadata: BookingMetadata | null): MetadataSum
         : undefined
   const timeSlot = metadata.timeSlot ? timeSlotLabel(metadata.timeSlot) : undefined
   const pass = metadata.passType ? passTypeLabel(metadata.passType) : undefined
+  const show = movieShowLabel(metadata)
 
   return {
     seats,
@@ -90,7 +124,14 @@ export function summariseMetadata(metadata: BookingMetadata | null): MetadataSum
     attendee: metadata.attendeeName,
     organization: metadata.organization,
     note: metadata.note,
+    show,
     generalAdmission:
-      seats.length === 0 && !zone && !stand && !timeSlot && !pass && !metadata.note,
+      seats.length === 0 &&
+      !zone &&
+      !stand &&
+      !timeSlot &&
+      !pass &&
+      !show &&
+      !metadata.note,
   }
 }

@@ -47,7 +47,7 @@ export default function TicketStepper({
           aria-label="Remove one ticket"
           onClick={() => commit(value - 1)}
           disabled={disabled || value <= 1}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-40"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-[#3b3844] transition hover:bg-[#f6f2ef] disabled:opacity-40"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -76,12 +76,12 @@ export default function TicketStepper({
           aria-label="Add one ticket"
           onClick={() => commit(value + 1)}
           disabled={disabled || value >= safeMax}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/5 text-white transition hover:bg-white/10 disabled:opacity-40"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-[#3b3844] transition hover:bg-[#f6f2ef] disabled:opacity-40"
         >
           <Plus className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-2 text-center text-xs text-slate-500">
+      <p className="mt-2 text-center text-xs text-[#7c7885]">
         Type any number, or use − / + to adjust.
       </p>
     </div>

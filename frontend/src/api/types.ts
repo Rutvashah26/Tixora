@@ -27,6 +27,12 @@ export interface BookingMetadata {
   organization?: string
   note?: string
   standingOnly?: boolean
+  showId?: string
+  showDate?: string
+  showTime?: string
+  showStart?: string
+  format?: string
+  screen?: string
   [key: string]: unknown
 }
 
@@ -64,6 +70,22 @@ export interface PassTypeAvailability {
   label: string
 }
 
+export interface MovieShow {
+  id: string
+  date: string
+  day: string
+  dayNumber: number
+  month: string
+  time: string
+  format: string
+  price: number
+  capacity: number
+  remaining: number
+  soldSeats: string[]
+  started: boolean
+  fastFilling: boolean
+}
+
 export interface EventAvailability {
   template: Category
   seatsAvailable: number
@@ -72,6 +94,7 @@ export interface EventAvailability {
   stands: StandAvailability[]
   timeSlots: TimeSlotAvailability[]
   passTypes: PassTypeAvailability[]
+  shows?: MovieShow[]
 }
 
 export interface EventItem {

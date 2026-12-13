@@ -67,10 +67,10 @@ export default function StandardBookingModal({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-base font-semibold text-white">
+        <h3 className="text-base font-semibold text-[#141418]">
           {conference ? 'Conference passes' : 'General admission'}
         </h3>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <p className="mt-0.5 text-xs text-[#7c7885]">
           {conference
             ? 'Pick a pass and tell us who is attending.'
             : 'Choose a quantity and add an optional note for the organiser.'}
@@ -80,7 +80,7 @@ export default function StandardBookingModal({
       {conference ? (
         <>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#7c7885]">
               Pass type
             </p>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -94,8 +94,8 @@ export default function StandardBookingModal({
                     onClick={() => setPassType(pass.id)}
                     className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                       active
-                        ? 'border-cyan-300 bg-cyan-400/10 text-cyan-200'
-                        : 'border-white/10 bg-white/5 text-slate-300 hover:border-cyan-400/40'
+                        ? 'border-[#111115] bg-[#111115] text-white'
+                        : 'border-black/10 bg-white text-[#4b4654] hover:border-black/30'
                     }`}
                   >
                     {pass.label}
@@ -104,13 +104,13 @@ export default function StandardBookingModal({
               })}
             </div>
             {passLabel && (
-              <p className="mt-2 text-[11px] text-slate-500">Selected: {passLabel}</p>
+              <p className="mt-2 text-[11px] text-[#7c7885]">Selected: {passLabel}</p>
             )}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#7c7885]">
                 Attendee name
               </span>
               <input
@@ -122,7 +122,7 @@ export default function StandardBookingModal({
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#7c7885]">
                 Organization (optional)
               </span>
               <input
@@ -137,7 +137,7 @@ export default function StandardBookingModal({
         </>
       ) : (
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#7c7885]">
             Note (optional)
           </span>
           <textarea

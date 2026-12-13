@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import Modal from './Modal'
+import MovieBookingModal from './movies/MovieBookingModal'
 import SeatMapBookingModal from './booking/SeatMapBookingModal'
 import ZoneStandBookingModal from './booking/ZoneStandBookingModal'
 import TimeSlotBookingModal from './booking/TimeSlotBookingModal'
 import StandardBookingModal from './booking/StandardBookingModal'
 import { fetchAvailability, ApiError } from '../api/client'
 import { bookingTemplateKind } from '../lib/seatTemplates'
+import { categoryLabel } from '../lib/format'
 import type {
   BookingMetadata,
   EventAvailability,
@@ -34,6 +36,17 @@ function Template({
   submitting,
   onConfirm,
 }: TemplateProps) {
+  if (event.category === 'theatre') {
+    return (
+      <MovieBookingModal
+        event={event}
+        availability={availability}
+        submitting={submitting}
+        onConfirm={onConfirm}
+      />
+    )
+  }
+
   switch (bookingTemplateKind(event.category)) {
     case 'seatmap':
       return (
@@ -126,24 +139,24 @@ export default function BookingModal({
     if (loading || (!availability && !error)) {
       return (
         <div className="space-y-3" aria-busy="true">
-          <div className="h-5 w-40 animate-pulse rounded bg-white/10" />
-          <div className="h-16 animate-pulse rounded-2xl bg-white/5" />
+          <div className="h-5 w-40 animate-pulse rounded bg-black/8" />
+          <div className="h-16 animate-pulse rounded-2xl bg-black/5" />
           <div className="grid grid-cols-6 gap-1.5">
             {Array.from({ length: 24 }, (_, index) => (
               <div
                 key={index}
-                className="h-7 animate-pulse rounded-t-lg bg-white/5"
+                className="h-7 animate-pulse rounded-t-lg bg-black/5"
               />
             ))}
           </div>
-          <div className="h-12 animate-pulse rounded-xl bg-white/5" />
+          <div className="h-12 animate-pulse rounded-xl bg-black/5" />
         </div>
       )
     }
 
     if (error) {
       return (
-        <div className="space-y-3 rounded-xl border border-rose-400/30 bg-rose-500/10 p-4 text-sm text-rose-100">
+        <div className="space-y-3 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-700">
           <p className="flex items-center gap-2 font-medium">
             <AlertTriangle className="h-4 w-4" />
             {error}
@@ -173,11 +186,11 @@ export default function BookingModal({
 
   return (
     <Modal open title={`Book ${event.name}`} onClose={onClose} size="lg">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-slate-400">
-        <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 font-semibold uppercase tracking-wide text-slate-300">
-          {event.category}
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-[#7c7885]">
+        <span className="rounded-full border border-black/8 bg-[#f4f1ee] px-2 py-0.5 font-semibold uppercase tracking-wide text-[#4b4654]">
+          {categoryLabel(event.category)}
         </span>
-        <span className="font-mono text-[11px] text-slate-500">{event.code}</span>
+        <span className="font-mono text-[11px] text-[#a09aab]">{event.code}</span>
         <span aria-hidden="true">·</span>
         <span>{event.venue}</span>
       </div>

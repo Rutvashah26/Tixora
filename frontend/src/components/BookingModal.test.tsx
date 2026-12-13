@@ -20,7 +20,7 @@ const event: EventItem = {
   code: 'EVT-001',
   name: 'Rock Night',
   venue: 'Grand Arena',
-  category: 'theatre',
+  category: 'comedy',
   dateTime: '2030-01-05T19:00:00Z',
   ticketPrice: 50,
   seatsAvailable: 20,
@@ -30,9 +30,9 @@ const event: EventItem = {
 
 function availability(overrides: Partial<EventAvailability> = {}): EventAvailability {
   return {
-    template: 'theatre',
+    template: 'comedy',
     seatsAvailable: 20,
-    soldSeats: ['B4'],
+    soldSeats: ['STD-1'],
     zones: [],
     stands: [],
     timeSlots: [],
@@ -65,9 +65,9 @@ describe('BookingModal', () => {
   it('loads live availability for the event before booking', async () => {
     setup()
 
-    expect(await screen.findByRole('heading', { name: 'Theatre seating' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Comedy club' })).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('test-token', 'event-1')
-    expect(screen.getByRole('button', { name: 'Seat B4' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Seat STD-1' })).toBeDisabled()
   })
 
   it('shows a retryable error when availability cannot load', async () => {
@@ -90,13 +90,13 @@ describe('BookingModal', () => {
   it('delegates to the seat map template and returns metadata', async () => {
     const { onConfirm, user } = setup()
 
-    await screen.findByRole('heading', { name: 'Theatre seating' })
-    await user.click(screen.getByRole('button', { name: 'Seat B5' }))
+    await screen.findByRole('heading', { name: 'Comedy club' })
+    await user.click(screen.getByRole('button', { name: 'Seat STD-2' }))
     await user.click(screen.getByRole('button', { name: /^Confirm/ }))
 
     expect(onConfirm).toHaveBeenCalledWith(1, {
-      template: 'theatre',
-      seats: ['B5'],
+      template: 'comedy',
+      seats: ['STD-2'],
     })
   })
 
@@ -124,9 +124,9 @@ describe('BookingModal', () => {
   it('resets the selection when the event changes', async () => {
     const { view, user } = setup()
 
-    await screen.findByRole('heading', { name: 'Theatre seating' })
-    await user.click(screen.getByRole('button', { name: 'Seat B5' }))
-    expect(screen.getByText(/Selected seats: B5/)).toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'Comedy club' })
+    await user.click(screen.getByRole('button', { name: 'Seat STD-2' }))
+    expect(screen.getByText(/Selected seats: STD-2/)).toBeInTheDocument()
 
     view.rerender(
       <BookingModal
@@ -138,7 +138,7 @@ describe('BookingModal', () => {
       />,
     )
 
-    expect(await screen.findByRole('heading', { name: 'Theatre seating' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Comedy club' })).toBeInTheDocument()
     expect(screen.queryByText(/Selected seats:/)).not.toBeInTheDocument()
   })
 })

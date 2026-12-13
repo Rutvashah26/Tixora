@@ -32,12 +32,12 @@ function standStatus(stand: StandAvailability): 'sold' | 'fast' | 'open' {
 
 function statusTone(status: 'sold' | 'fast' | 'open'): string {
   if (status === 'sold') {
-    return 'border-slate-800 bg-slate-800/70 text-slate-600'
+    return 'border-[#e0dbe8] bg-[#efecef] text-[#a09aab]'
   }
   if (status === 'fast') {
-    return 'border-amber-400/50 bg-amber-500/10 text-amber-200'
+    return 'border-amber-300 bg-amber-50 text-amber-800'
   }
-  return 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200'
+  return 'border-emerald-300 bg-emerald-50 text-emerald-800'
 }
 
 export default function ZoneStandBookingModal({
@@ -106,14 +106,14 @@ function SportsBooking({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-base font-semibold text-white">Stadium stands</h3>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <h3 className="text-base font-semibold text-[#141418]">Stadium stands</h3>
+        <p className="mt-0.5 text-xs text-[#7c7885]">
           Pick a stand, then choose a tier. Seats are assigned together in that block.
         </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <div className="relative aspect-[4/3] rounded-2xl border border-white/10 bg-slate-950/60 p-2">
+        <div className="relative aspect-[4/3] rounded-2xl border border-black/8 bg-[#faf7f4] p-2">
           <svg
             aria-hidden="true"
             viewBox="0 0 200 150"
@@ -136,21 +136,21 @@ function SportsBooking({
                 disabled={status === 'sold'}
                 onClick={() => pickStand(item)}
                 className={`absolute ${STAND_POSITIONS[item.id] ?? 'left-1/2 top-1/2'} w-28 rounded-full border px-2 py-1.5 text-[10px] font-semibold transition ${statusTone(status)} ${
-                  active ? 'ring-2 ring-cyan-300 ring-offset-2 ring-offset-slate-950' : ''
+                  active ? 'ring-2 ring-[#111115]/30 ring-offset-2 ring-offset-[#faf7f4]' : ''
                 } disabled:cursor-not-allowed`}
               >
                 {item.label}
               </button>
             )
           })}
-          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] font-semibold uppercase tracking-widest text-[#7c7885]">
             Pitch
           </span>
         </div>
 
         <div className="space-y-3">
-          <div className="rounded-xl border border-white/10 bg-slate-950/50 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+          <div className="rounded-xl border border-black/8 bg-white p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#7c7885]">
               {stand ? stand.label : 'Select a stand'}
             </p>
             {stand ? (
@@ -171,12 +171,12 @@ function SportsBooking({
                       }}
                       className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-xs font-medium transition ${
                         active
-                          ? 'border-cyan-300 bg-cyan-400/10 text-cyan-200'
-                          : 'border-white/10 bg-white/5 text-slate-300 hover:border-cyan-400/40'
+                          ? 'border-[#111115] bg-[#111115] text-white'
+                          : 'border-black/10 bg-white text-[#4b4654] hover:border-black/30'
                       } disabled:cursor-not-allowed disabled:opacity-40`}
                     >
                       <span>{option.label}</span>
-                      <span className="tabular-nums text-slate-500">
+                      <span className="tabular-nums text-[#7c7885]">
                         {option.remaining} left
                       </span>
                     </button>
@@ -184,14 +184,14 @@ function SportsBooking({
                 })}
               </div>
             ) : (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#7c7885]">
                 North, South, East and West stands surround the pitch.
               </p>
             )}
           </div>
 
           <TicketStepper value={tickets} max={max} onChange={setTickets} />
-          <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-400">
+          <p className="rounded-lg border border-black/8 bg-white px-3 py-2 text-[11px] text-[#7c7885]">
             Best available adjacent seats in this block will be auto-assigned.
           </p>
         </div>
@@ -254,15 +254,15 @@ function ConcertBooking({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-base font-semibold text-white">Concert zones</h3>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <h3 className="text-base font-semibold text-[#141418]">Concert zones</h3>
+        <p className="mt-0.5 text-xs text-[#7c7885]">
           One zone per booking. Availability updates live as seats sell.
         </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-3">
-          <div className="rounded-t-2xl border-t-2 border-cyan-300/60 bg-gradient-to-b from-cyan-400/20 to-transparent py-2 text-center text-[11px] font-semibold uppercase tracking-[0.3em] text-cyan-200">
+        <div className="rounded-2xl border border-black/8 bg-[#faf7f4] p-3">
+          <div className="rounded-t-2xl border-t-2 border-[#b7aecb] bg-gradient-to-b from-[#efe9f5] to-transparent py-2 text-center text-[11px] font-semibold uppercase tracking-[0.3em] text-[#6b6178]">
             MAIN STAGE
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -279,10 +279,10 @@ function ConcertBooking({
                   onClick={() => pickZone(item)}
                   className={`rounded-xl border px-2 py-3 text-xs font-semibold transition ${
                     active
-                      ? 'border-cyan-300 bg-cyan-400/15 text-cyan-200'
+                      ? 'border-[#111115] bg-[#111115] text-white'
                       : sold
-                        ? 'border-slate-800 bg-slate-800/50 text-slate-600'
-                        : 'border-white/10 bg-white/5 text-slate-300 hover:border-cyan-400/40'
+                        ? 'border-[#e0dbe8] bg-[#efecef] text-[#a09aab]'
+                        : 'border-black/10 bg-white text-[#4b4654] hover:border-black/30'
                   } disabled:cursor-not-allowed`}
                 >
                   {item.label}
@@ -306,19 +306,19 @@ function ConcertBooking({
                 onClick={() => pickZone(item)}
                 className={`block w-full rounded-xl border p-3 text-left transition ${
                   active
-                    ? 'border-cyan-300 bg-cyan-400/10'
-                    : 'border-white/10 bg-white/5 hover:border-cyan-400/40'
+                    ? 'border-[#111115] bg-[#faf7f4] shadow-[inset_0_0_0_1px_#111115]'
+                    : 'border-black/10 bg-white hover:border-black/30'
                 } disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-white">{item.label}</span>
+                  <span className="text-sm font-semibold text-[#141418]">{item.label}</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                       sold
-                        ? 'bg-slate-700 text-slate-300'
+                        ? 'border-[#e0dbe8] bg-[#efecef] text-[#6b6178]'
                         : item.remaining <= 5
-                          ? 'bg-amber-500/20 text-amber-200'
-                          : 'bg-emerald-500/15 text-emerald-200'
+                          ? 'border-amber-200 bg-amber-50 text-amber-700'
+                          : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                     }`}
                   >
                     {sold ? 'Sold out' : `${item.remaining} left`}
@@ -328,7 +328,7 @@ function ConcertBooking({
                   {item.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] text-slate-400"
+                      className="rounded-md border border-black/8 bg-white px-1.5 py-0.5 text-[10px] text-[#7c7885]"
                     >
                       {tag}
                     </span>
@@ -339,12 +339,12 @@ function ConcertBooking({
           })}
 
           {requiresAck && (
-            <label className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+            <label className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <input
                 type="checkbox"
                 checked={acknowledged}
                 onChange={(change) => setAcknowledged(change.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-white/20 bg-slate-900 accent-amber-400"
+                className="mt-0.5 h-4 w-4 rounded border-black/15 bg-white accent-amber-400"
               />
               I acknowledge this is a standing-only zone
             </label>
@@ -354,7 +354,7 @@ function ConcertBooking({
 
       <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
         <TicketStepper value={tickets} max={max} onChange={setTickets} />
-        <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-400">
+        <p className="rounded-xl border border-black/8 bg-white px-3 py-2 text-[11px] text-[#7c7885]">
           {zone ? `${zone.label} · ${zone.remaining} left` : 'Select a zone to see live capacity.'}
         </p>
       </div>

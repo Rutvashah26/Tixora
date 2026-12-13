@@ -1,15 +1,16 @@
 import { CalendarDays, MapPin, Ticket } from 'lucide-react'
+import MoviePoster from './movies/MoviePoster'
 import { hasStarted, isSoldOut, formatDateTime, formatMoney, categoryLabel } from '../lib/format'
 import type { EventItem } from '../api/types'
 
 const categoryStyles: Record<string, string> = {
-  concert: 'border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200',
-  sports: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200',
-  theatre: 'border-amber-400/30 bg-amber-500/10 text-amber-200',
-  conference: 'border-sky-400/30 bg-sky-500/10 text-sky-200',
-  comedy: 'border-rose-400/30 bg-rose-500/10 text-rose-200',
-  festival: 'border-lime-400/30 bg-lime-500/10 text-lime-200',
-  exhibition: 'border-violet-400/30 bg-violet-500/10 text-violet-200',
+  concert: 'bg-[#f4ecfa] text-[#5e347d]',
+  sports: 'bg-[#e8f6ef] text-[#1f6243]',
+  theatre: 'bg-[#ece9f6] text-[#463b74]',
+  conference: 'bg-[#eaf3fc] text-[#1f5182]',
+  comedy: 'bg-[#fcebef] text-rose-700',
+  festival: 'bg-[#eef6e6] text-[#3d6319]',
+  exhibition: 'bg-[#f1edfa] text-[#4b387a]',
 }
 
 export default function EventCard({
@@ -19,51 +20,65 @@ export default function EventCard({
   event: EventItem
   onBook: (event: EventItem) => void
 }) {
+  const movie = event.category === 'theatre'
   const soldOut = isSoldOut(event.seatsAvailable)
-  const started = hasStarted(event.dateTime)
+  const started = !movie && hasStarted(event.dateTime)
   const disabled = soldOut || started
-  const label = started ? 'Event ended' : soldOut ? 'Sold out' : 'Book tickets'
+  const label = movie
+    ? soldOut
+      ? 'Sold out'
+      : 'Showtimes'
+    : started
+      ? 'Event ended'
+      : soldOut
+        ? 'Sold out'
+        : 'Book tickets'
   const lowSeats = !soldOut && event.seatsAvailable < 20
 
   return (
     <article className="glass-card group flex h-full flex-col overflow-hidden">
-      <div className="h-1 w-full bg-gradient-to-r from-cyan-400/80 via-teal-300/60 to-transparent" />
+      {event.category === 'theatre' && (
+        <MoviePoster title={event.name} size="card" className="h-36 w-full shrink-0" />
+      )}
       <div className="flex flex-1 flex-col p-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="mb-3.5 flex items-center justify-between gap-2">
           <span
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-              categoryStyles[event.category] ?? 'border-white/15 bg-white/5 text-slate-200'
+            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              categoryStyles[event.category] ?? 'bg-black/5 text-[#3b3844]'
             }`}
           >
             {categoryLabel(event.category)}
           </span>
-          <span className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
+          <span className="font-mono text-xs uppercase tracking-wider text-[#8f8b99]">
             {event.code}
           </span>
         </div>
 
-        <h3 className="text-lg font-bold leading-snug text-white">{event.name}</h3>
+        <h3 className="text-lg font-semibold leading-snug text-[#141418]">{event.name}</h3>
 
         <dl className="mt-3 space-y-1.5 text-sm">
-          <div className="flex items-center gap-2 text-slate-400">
-            <MapPin className="h-4 w-4 shrink-0 text-cyan-300/80" strokeWidth={1.8} />
+          <div className="flex items-center gap-2 text-[#5d5a66]">
+            <MapPin className="h-4 w-4 shrink-0 text-[#7c7885]" strokeWidth={1.8} />
             <dd className="truncate">{event.venue}</dd>
           </div>
-          <div className="flex items-center gap-2 text-slate-400">
-            <CalendarDays className="h-4 w-4 shrink-0 text-cyan-300/80" strokeWidth={1.8} />
-            <dd>{formatDateTime(event.dateTime)}</dd>
+          <div className="flex items-center gap-2 text-[#5d5a66]">
+            <CalendarDays className="h-4 w-4 shrink-0 text-[#7c7885]" strokeWidth={1.8} />
+            <dd>
+              {movie ? 'Showtimes daily · next 7 days' : formatDateTime(event.dateTime)}
+            </dd>
           </div>
         </dl>
 
         <div className="mt-auto pt-5">
-          <div className="flex items-end justify-between gap-3 border-t border-white/10 pt-4">
+          <div className="flex items-end justify-between gap-3 border-t border-black/8 pt-4">
             <div>
-              <p className="text-xl font-bold tabular-nums text-white">
+              <p className="text-xl font-bold tabular-nums text-[#141418]">
+                {movie ? <span className="text-xs font-medium text-[#7c7885]">from </span> : null}
                 {formatMoney(event.ticketPrice)}
               </p>
               <p
                 className={`mt-0.5 text-xs font-medium ${
-                  soldOut ? 'text-rose-300' : lowSeats ? 'text-amber-300' : 'text-slate-500'
+                  soldOut ? 'text-rose-600' : lowSeats ? 'text-amber-700' : 'text-slate-500'
                 }`}
               >
                 {soldOut
@@ -77,9 +92,9 @@ export default function EventCard({
               type="button"
               onClick={() => onBook(event)}
               disabled={disabled}
-              className="btn-primary group-hover:shadow-cyan-400/30"
+              className="btn-primary px-4 py-2.5 text-xs"
             >
-              <Ticket className="h-4 w-4" />
+              <Ticket className="h-3.5 w-3.5" />
               {label}
             </button>
           </div>

@@ -41,23 +41,23 @@ export default function Modal({
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"
+        className="absolute inset-0 bg-[#141418]/35 backdrop-blur-sm"
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`glass-panel relative max-h-[90vh] w-full overflow-y-auto p-5 shadow-2xl ${
+        className={`relative max-h-[90vh] w-full overflow-y-auto rounded-3xl border border-black/10 bg-white p-6 shadow-2xl ${
           size === 'lg' ? 'max-w-4xl' : 'max-w-md'
         }`}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 className="text-lg font-semibold text-white">{title}</h2>
+          <h2 className="text-lg font-semibold text-[#141418]">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            className="rounded-full bg-[#f4f2f6] p-1.5 text-[#4c4956] transition hover:bg-[#e8e3ee] hover:text-[#111115]"
           >
             <X className="h-4 w-4" />
           </button>

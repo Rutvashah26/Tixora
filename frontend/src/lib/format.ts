@@ -62,6 +62,14 @@ export function todayLocalDate(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
+const CATEGORY_LABELS: Record<string, string> = {
+  theatre: 'Movies',
+  movies: 'Movies',
+}
+
 export function categoryLabel(category: string): string {
-  return category.charAt(0).toUpperCase() + category.slice(1)
+  return (
+    CATEGORY_LABELS[category] ??
+    category.charAt(0).toUpperCase() + category.slice(1)
+  )
 }

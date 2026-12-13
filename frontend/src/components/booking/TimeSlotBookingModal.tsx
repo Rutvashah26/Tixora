@@ -38,8 +38,8 @@ export default function TimeSlotBookingModal({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-base font-semibold text-white">Entry time slots</h3>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <h3 className="text-base font-semibold text-[#141418]">Entry time slots</h3>
+        <p className="mt-0.5 text-xs text-[#7c7885]">
           Choose when you want to arrive. Slot capacity updates live.
         </p>
       </div>
@@ -58,27 +58,27 @@ export default function TimeSlotBookingModal({
               onClick={() => pick(item.id, item.remaining)}
               className={`rounded-xl border p-3 text-left transition ${
                 active
-                  ? 'border-cyan-300 bg-cyan-400/10'
-                  : 'border-white/10 bg-white/5 hover:border-cyan-400/40'
+                  ? 'border-[#111115] bg-[#faf7f4] shadow-[inset_0_0_0_1px_#111115]'
+                  : 'border-black/10 bg-white hover:border-black/30'
               } disabled:cursor-not-allowed disabled:opacity-45`}
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="text-sm font-semibold text-white">{item.label}</span>
+                <span className="text-sm font-semibold text-[#141418]">{item.label}</span>
                 <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                     item.started
-                      ? 'bg-slate-700 text-slate-300'
+                      ? 'border-[#e0dbe8] bg-[#efecef] text-[#6b6178]'
                       : sold
-                        ? 'bg-rose-500/15 text-rose-200'
+                        ? 'border-rose-200 bg-rose-50 text-rose-700'
                         : item.remaining <= 5
-                          ? 'bg-amber-500/20 text-amber-200'
-                          : 'bg-emerald-500/15 text-emerald-200'
+                          ? 'border-amber-200 bg-amber-50 text-amber-700'
+                          : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                   }`}
                 >
                   {item.started ? 'Started' : sold ? 'Sold out' : `${item.remaining} left`}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-[11px] text-[#7c7885]">
                 Capacity {item.capacity} · {item.remaining} remaining
               </p>
             </button>

@@ -27,8 +27,7 @@ async function settleHero() {
   await page.waitForTimeout(2600)
 }
 
-await page.goto(base, { waitUntil: 'domcontentloaded' })
-await page.waitForURL('**/login')
+await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' })
 await page.getByRole('heading', { name: 'Welcome back' }).waitFor()
 await shot('01-login.png')
 
@@ -36,34 +35,55 @@ await page.getByLabel('Email').fill('admin@example.com')
 await page.getByLabel('Password').fill('AdminPass123!')
 await page.getByRole('button', { name: 'Sign in' }).click()
 await page.waitForURL(base + '/')
-await page.getByRole('heading', { name: /Book Concerts, Sports/ }).waitFor()
+await page.getByRole('heading', { name: /Effortless/ }).waitFor()
 await settleToasts()
 await settleHero()
 await shot('02-home.png')
 
+// Movie cards are the only category with a generated poster and a showtime window.
 await Promise.all([
   page.waitForResponse(
     (response) =>
       response.url().includes('/events/search') &&
       response.url().includes('category=theatre'),
   ),
-  page.getByRole('link', { name: 'Theatre' }).click(),
+  page.getByRole('button', { name: 'Movies' }).first().click(),
 ])
-const firstTheatreCard = page.locator('article').filter({ hasText: 'Theatre' }).first()
-await firstTheatreCard.getByRole('button', { name: 'Book tickets' }).click()
-await page.getByRole('dialog').waitFor()
-await page.getByRole('heading', { name: 'Theatre seating' }).waitFor()
-await page.locator('button[aria-label^="Seat "]:enabled').first().click()
+const movieCard = page.locator('article').filter({ hasText: 'Showtimes daily' }).first()
+await movieCard.getByRole('button', { name: 'Showtimes' }).click()
+const dialog = page.getByRole('dialog')
+await dialog.waitFor()
+await dialog.getByRole('button', { name: 'Select showtime' }).click()
+await dialog.getByText('Cancellation available').waitFor()
+
+// Today's late shows can already have started; fall back to tomorrow.
+const showtime = /AM|PM/
+const enabledShows = dialog.locator('button[aria-pressed]:not([disabled])').filter({ hasText: showtime })
+if ((await enabledShows.count()) === 0) {
+  await dialog.locator('button[aria-pressed]').nth(1).click()
+}
+await enabledShows.first().click()
+await dialog.getByRole('button', { name: 'Select seats' }).and(page.locator(':enabled')).waitFor()
+await page.waitForTimeout(300)
+await shot('11-showtimes.png')
+
+await dialog.getByRole('button', { name: 'Select seats' }).click()
+await dialog.getByText('Change show').waitFor()
+await dialog.locator('button[aria-label^="Seat "]:enabled').first().click()
+await page.waitForTimeout(250)
 await shot('03-booking-modal.png')
 
-await page.getByRole('button', { name: /^Confirm/ }).click()
-await page.getByRole('dialog').waitFor({ state: 'hidden' })
+await dialog.getByRole('button', { name: /^Confirm/ }).click()
+await dialog.waitFor({ state: 'hidden' })
+await settleToasts()
 await page.waitForTimeout(600)
 await shot('04-home-after-booking.png')
 
 await page.getByRole('link', { name: 'My bookings' }).click()
 await page.getByRole('heading', { name: 'My bookings' }).waitFor()
+await page.getByText('Total paid').first().waitFor({ timeout: 15000 })
 await settleToasts()
+await page.waitForTimeout(400)
 await shot('05-my-bookings.png')
 
 await page.getByRole('link', { name: 'Admin' }).click()
@@ -79,24 +99,29 @@ await page.getByRole('button', { name: 'Cancel' }).click()
 await page.getByRole('dialog').waitFor({ state: 'hidden' })
 
 await page.setViewportSize({ width: 1440, height: 1200 })
-await page.getByRole('link', { name: 'All Events' }).click()
+await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
+await page.getByRole('heading', { name: /Effortless/ }).waitFor()
 await settleHero()
 // Results refresh automatically while typing; no Apply click needed.
-await page.getByLabel('Name or venue').fill('arena')
+await page.getByLabel('Name or venue').fill('horizon')
 await page.getByText('1 event', { exact: true }).waitFor()
 await settleToasts()
+await page.getByRole('heading', { name: /Upcoming/ }).scrollIntoViewIfNeeded()
+await page.waitForTimeout(300)
 await shot('08-search-results.png')
 
 await page.getByLabel('Name or venue').fill('zzz-no-match')
 await page.getByText('No events match your filters').waitFor()
+await page.getByText('No events match your filters').scrollIntoViewIfNeeded()
+await page.waitForTimeout(300)
 await shot('10-empty-state.png')
 await page.getByRole('button', { name: 'Reset filters' }).click()
 await page.getByText('No events match your filters').waitFor({ state: 'hidden' })
-await page.getByRole('button', { name: 'Book tickets' }).first().waitFor()
+await page.getByRole('button', { name: /Book tickets|Showtimes/ }).first().waitFor()
 
 await page.setViewportSize({ width: 390, height: 844 })
 await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
-await page.getByRole('heading', { name: /Book Concerts, Sports/ }).waitFor()
+await page.getByRole('heading', { name: /Effortless/ }).waitFor()
 await settleHero()
 await shot('07-mobile-home.png')
 

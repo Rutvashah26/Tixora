@@ -7,7 +7,7 @@ const categoryOptions = [
   { value: 'concert', label: 'Concert' },
   { value: 'conference', label: 'Conference' },
   { value: 'sports', label: 'Sports' },
-  { value: 'theatre', label: 'Theatre' },
+  { value: 'theatre', label: 'Movies' },
   { value: 'comedy', label: 'Comedy' },
   { value: 'festival', label: 'Festival' },
   { value: 'exhibition', label: 'Exhibition' },
@@ -127,7 +127,7 @@ export default function EventForm({
       </div>
 
       {editing && (
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[#6c6a75]">
           Use “Seats” from the event list to increase inventory; existing seats are preserved.
         </p>
       )}

@@ -1,77 +1,128 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0b1120;
-  --color-ink-deep: #070d18;
-  --color-accent: #22d3ee;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #141418;
+  --color-ink-deep: #f7f4f1;
+  --color-accent: #111115;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-editorial: "Instrument Serif", Georgia, "Times New Roman", Cambria, serif;
 }
 
 @layer base {
   html {
     @apply antialiased;
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   body {
-    @apply min-h-screen bg-ink-deep font-sans text-slate-200;
+    @apply min-h-screen bg-ink-deep font-sans text-[#141418];
     background-image:
-      radial-gradient(60rem 38rem at 8% -10%, rgb(34 211 238 / 0.07), transparent 65%),
-      radial-gradient(52rem 34rem at 96% 2%, rgb(45 212 191 / 0.06), transparent 65%);
+      radial-gradient(70rem 40rem at 12% -8%, rgb(213 198 224 / 0.22), transparent 62%),
+      radial-gradient(64rem 38rem at 88% -6%, rgb(238 212 206 / 0.2), transparent 62%);
     background-attachment: fixed;
   }
 
   ::selection {
-    background-color: rgb(34 211 238 / 0.3);
-    color: #f8fafc;
+    background-color: rgb(17 17 21 / 0.14);
+    color: #111115;
   }
 
   :focus-visible {
-    outline: 2px solid rgb(34 211 238 / 0.8);
+    outline: 2px solid rgb(17 17 21 / 0.75);
     outline-offset: 2px;
   }
 
   input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(0.8) sepia(0.2) saturate(3) hue-rotate(140deg);
+    opacity: 0.65;
     cursor: pointer;
   }
 }
 
 @layer components {
+  .landing-hero {
+    background:
+      radial-gradient(78% 55% at 50% 4%, rgb(255 255 255 / 0.8) 0%, rgb(255 255 255 / 0) 66%),
+      radial-gradient(58% 46% at 10% 16%, rgb(205 193 219 / 0.5) 0%, transparent 70%),
+      radial-gradient(58% 46% at 90% 20%, rgb(233 208 202 / 0.45) 0%, transparent 70%),
+      linear-gradient(180deg, #ece5ed 0%, #f0e8e9 40%, #f6f0ec 68%, #fbf8f5 100%);
+  }
+
+  .nav-link {
+    @apply inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[#4c4854] transition hover:bg-black/5 hover:text-[#111115];
+  }
+
+  .nav-link-active {
+    @apply bg-black/5 font-semibold text-[#111115];
+  }
+
+  .category-chip {
+    @apply flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition;
+  }
+
+  .category-chip-active {
+    @apply bg-[#111115] text-white shadow-sm;
+  }
+
+  .category-chip-idle {
+    @apply text-[#5a5563] hover:bg-black/5 hover:text-[#111115];
+  }
+
+  .search-pill-shadow {
+    box-shadow:
+      0 18px 45px -18px rgb(34 24 48 / 0.16),
+      0 2px 8px -2px rgb(34 24 48 / 0.06);
+  }
+
+  .hero-badge-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #ffffff 0%, #e7eef6 100%);
+    border: 1.5px solid rgb(255 255 255 / 0.95);
+    box-shadow:
+      0 14px 28px -8px rgb(40 56 82 / 0.25),
+      inset 0 1px 2px rgb(255 255 255 / 0.9);
+    transform: rotate(-7deg);
+    vertical-align: middle;
+  }
+
   .glass-panel {
-    @apply rounded-2xl border border-white/10 bg-slate-900/80 shadow-2xl shadow-slate-950/50 backdrop-blur-md;
+    @apply rounded-3xl border border-black/8 bg-white/90 shadow-[0_18px_45px_-18px_rgba(34,24,48,0.14)] backdrop-blur-md;
   }
 
   .glass-card {
-    @apply rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-md transition duration-300;
+    @apply rounded-3xl border border-black/7 bg-white/90 shadow-[0_10px_30px_-16px_rgba(24,20,36,0.12)] backdrop-blur-md transition duration-300;
   }
 
   .glass-card:hover {
-    @apply -translate-y-1 border-cyan-400/40 shadow-xl shadow-cyan-500/10;
+    @apply -translate-y-1 border-black/15 shadow-[0_22px_44px_-20px_rgba(24,20,36,0.18)];
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 disabled:shadow-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-[#111115] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_26px_-10px_rgba(17,17,21,0.5)] transition hover:bg-[#23232a] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none;
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-white/25 hover:bg-white/10 hover:text-white;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-medium text-[#2c2a32] shadow-xs transition hover:border-black/20 hover:bg-[#faf8f9] hover:text-[#111115];
   }
 
   .nav-tab {
-    @apply flex flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[11px] font-medium transition;
+    @apply flex flex-col items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-medium transition;
   }
 
   .nav-tab-active {
-    @apply bg-cyan-400/10 text-cyan-300;
+    @apply bg-[#111115] text-white;
   }
 
   .nav-tab-idle {
-    @apply text-slate-400 hover:bg-white/5 hover:text-slate-100;
+    @apply text-[#524e5b] hover:bg-black/5 hover:text-[#111115];
   }
 
   .field-input {
-    @apply w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-400/20;
+    @apply w-full rounded-xl border border-black/10 bg-[#faf8fa] px-3 py-2.5 text-sm text-[#141418] placeholder:text-[#9b96a4] transition focus:border-black/30 focus:bg-white focus:ring-2 focus:ring-black/10 focus:outline-none;
   }
 }
 
@@ -90,10 +141,10 @@
   animation: blink-caret 1.05s step-end infinite;
 }
 
-/* Slim, dark scrollbars to match the app shell. */
+/* Slim light scrollbars to match the editorial shell. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgb(51 65 85) transparent;
+  scrollbar-color: rgb(180 175 188) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -102,6 +153,6 @@
 }
 
 *::-webkit-scrollbar-thumb {
+  background-color: rgb(180 175 188 / 0.7);
   border-radius: 9999px;
-  background: rgb(51 65 85);
 }
